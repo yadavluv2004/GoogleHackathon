@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14182b">
+  <title>Pahunch · Voice operations</title>
+  <meta name="description" content="A location-aware Gemini Live voice agent for frontline work.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <a href="/" class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span>Pahunch</a>
+      <nav aria-label="Views" class="tabs">
+        <button id="worker-tab" type="button" aria-pressed="true">Worker console</button>
+        <button id="ops-tab" type="button" aria-pressed="false">Supervisor console</button>
+      </nav>
+      <span class="service" id="service"><i></i>Connecting</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="hero">
+      <div>
+        <p class="eyebrow" id="page-kicker">FIELD OPERATIONS</p>
+        <h1 id="page-title">Every stop, in reach.</h1>
+        <p class="subtitle" id="page-subtitle">Arrive at a stop to load its context. Speak to act on it.</p>
+      </div>
+      <div class="demo-actions">
+        <button type="button" class="button secondary reset" id="demo-offline" disabled>Simulate outage</button>
+        <button type="button" class="button secondary reset" id="reset">Reset demo</button>
+      </div>
+    </div>
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <section id="worker-panel" aria-label="Worker console">
+      <div class="workspace">
+        <section class="panel route-panel" aria-labelledby="route-title">
+          <div class="panel-header">
+            <div><h2 id="route-title">Field route</h2><p>Koramangala, Bengaluru</p></div>
+            <span class="tag" id="gps-tag">GPS simulation</span>
+          </div>
+          <div class="map" id="map">
+            <canvas id="route-map" aria-hidden="true"></canvas>
+            <div class="map-pins" id="map-pins"></div>
+            <span class="map-key"><i></i> Demo route</span>
+          </div>
+          <div class="route-controls">
+            <div class="route-progress"><strong id="progress-text">0 / 3 stops</strong><span id="progress-rail" aria-hidden="true"><i></i></span></div>
+            <button type="button" class="text-button" id="device-gps">Use device GPS</button>
+          </div>
+          <ol class="stops" id="stops"></ol>
+          <button type="button" class="text-button leave" id="leave" disabled>Leave geofence</button>
+        </section>
+
+        <section class="panel agent-panel" aria-labelledby="agent-title">
+          <div class="panel-header">
+            <div><h2 id="agent-title">Street voice</h2><p id="agent-subtitle">Gemini Live · Hinglish and Tanglish</p></div>
+            <span class="tag" id="language">Awaiting stop</span>
+          </div>
+          <div class="voice-hero" id="voice-hero">
+            <div class="voice-top"><span class="voice-label"><i></i><span id="voice-label">AWAITING ARRIVAL</span></span><span class="latency" id="latency">First audio · —</span></div>
+            <div class="voice-center">
+              <span class="wave left" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <button type="button" id="mic" class="mic" aria-label="Start Gemini Live" disabled><span class="mic-icon" aria-hidden="true"></span></button>
+              <span class="wave right" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="voice-bottom"><strong id="voice-title">Ready when you arrive</strong><span id="voice-help">Simulate an arrival to activate the agent.</span></div>
+          </div>
+          <div class="voice-settings">
+            <label for="voice-language">Speaking language
+              <select id="voice-language">
+                <option value="">Use stop language</option>
+                <option value="Hinglish">Hinglish</option>
+                <option value="Tanglish">Tanglish</option>
+              </select>
+            </label>
+            <label for="audio-profile">Microphone profile
+              <select id="audio-profile" aria-describedby="filter-status">
+                <option value="street">Street noise filter</option>
+                <option value="standard">Standard microphone</option>
+              </select>
+            </label>
+            <p id="filter-status">Reduces engine rumble and steady background noise during Live audio.</p>
+            <div class="sample-controls">
+              <span id="sample-label">Hinglish synthetic traffic sample</span>
+              <div class="sample-buttons">
+                <button type="button" class="button secondary" id="sample-standard">Play original</button>
+                <button type="button" class="button secondary" id="sample-street">Play filtered</button>
+              </div>
+              <audio id="voice-sample" aria-label="Street voice comparison" controls preload="none" hidden></audio>
+              <p id="sample-status" role="status"></p>
+            </div>
+          </div>
+          <div class="context" id="context"></div>
+          <div class="conversation">
+            <div class="conversation-heading">
+              <h3>Conversation</h3>
+              <button type="button" class="text-button" id="audio-toggle" aria-pressed="false">Play rehearsal replies</button>
+            </div>
+            <div class="transcript" id="transcript" role="log" aria-label="Conversation messages"></div>
+            <div id="pending" class="pending" hidden></div>
+            <button id="approve-preview" type="button" class="button primary" hidden>Confirm preview</button>
+            <button id="queue-confirm" type="button" class="button primary" hidden>Approve and queue</button>
+            <p id="queue-help" class="context-note" role="status" hidden></p>
+            <div id="commands" class="commands"></div>
+            <form id="command-form" class="command-form">
+              <label class="sr-only" for="command">Rehearse a command</label>
+              <input id="command" maxlength="500" autocomplete="off" placeholder="Rehearse a command…" disabled>
+              <button type="submit" class="button primary" id="send" disabled>Send</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="ops-panel" aria-label="Supervisor console" hidden>
+      <div id="metric-grid" class="metrics"></div>
+      <section class="panel sync-panel" aria-labelledby="validation-title">
+        <div class="panel-header">
+          <div><h2 id="validation-title">Street voice validation</h2>
+            <p>Hinglish and Tanglish · Exact OTP, rupee amount and payment method on the same turn</p></div>
+          <span class="tag">≥95% target per language</span>
+        </div>
+        <p class="validation-status" id="voice-validation-status">Field results pending</p>
+        <div id="voice-validation-results" class="ledger-wrap" hidden></div>
+      </section>
+      <section class="panel sync-panel" aria-labelledby="sync-title">
+        <div class="panel-header">
+          <div><h2 id="sync-title">Offline sync</h2><p id="queue-status" role="status">No offline approvals</p></div>
+          <button type="button" class="button secondary" id="retry-queue" hidden>Retry sync</button>
+        </div>
+        <ul id="queue-list" class="queue-list" hidden></ul>
+      </section>
+      <div class="ops-layout">
+        <section class="panel" aria-labelledby="ledger-title">
+          <div class="panel-header"><div><h2 id="ledger-title">Action ledger</h2><p>Transactions written by this route session</p></div><span class="tag">SQLite</span></div>
+          <div id="ledger"></div>
+        </section>
+        <section class="panel" aria-labelledby="outcomes-title">
+          <div class="panel-header"><div><h2 id="outcomes-title">Stop outcomes</h2><p>Delivery, distribution and lab manifests</p></div></div>
+          <div id="outcomes" class="outcomes"></div>
+        </section>
+      </div>
+      <section class="panel sync-panel" aria-labelledby="enterprise-title">
+        <div class="panel-header">
+          <div><h2 id="enterprise-title">Gemini Enterprise</h2><p>Export synthetic ledger events for a structured data store.</p></div>
+          <div class="demo-actions">
+            <a class="button secondary" id="enterprise-export" href="/api/supervisor/export" download hidden>Download JSONL</a>
+            <a class="button secondary" id="enterprise-open" target="_blank" rel="noopener" hidden>Open Gemini Enterprise</a>
+          </div>
+        </div>
+      </section>
+    </section>
+    <footer><span>Pahunch · Hackathon prototype</span><span>Synthetic records · Mock SMS, payments, ERP and lab system</span></footer>
+  </main>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
