@@ -9,7 +9,6 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'react-runtime', test: /node_modules[/\\](react|react-dom|scheduler)[/\\]/, priority: 2 },
-            { name: 'ant-design', test: /node_modules[/\\](antd|@ant-design|@rc-component)[/\\]/, maxSize: 350000 },
           ],
         },
       },
