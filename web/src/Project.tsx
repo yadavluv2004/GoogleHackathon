@@ -64,17 +64,14 @@ function Specs() {
     <nav className="spec-nav" aria-label="Specifications sections"><a href="#architecture">Architecture</a><a href="#innovation">Innovation</a><a href="#performance">Performance</a><a href="#documentation">Documentation</a></nav>
     <section className="project-section" id="architecture"><h2>System architecture</h2>
       <p>Desktop and phone share one workspace. The phone can own the microphone while the desktop directs the simulated location.</p>
-      <figure className="google-architecture" aria-label="Google Cloud architecture and data flows">
-        <div className="architecture-node"><strong>Browser &amp; paired phone</strong><span>React · AudioWorklet · Ant Design</span></div>
-        <div className="architecture-edge">HTTPS · SSE · WebSocket ↓</div>
-        <div className="architecture-node cloud-node"><strong>Google Cloud Run</strong><span>Go API · geofences · action validation</span></div>
-        <div className="architecture-edge">Streaming audio, state and runtime credentials ↓</div>
-        <div className="architecture-services">
-          <div className="architecture-node"><strong>Vertex AI</strong><span>gemini-3.8-live · native audio and typed tools</span></div>
-          <div className="architecture-node"><strong>Cloud Firestore</strong><span>Workspace stream · previews · receipts</span></div>
-          <div className="architecture-node"><strong>Secret Manager</strong><span>Restricted browser Maps key</span></div>
-        </div>
-        <figcaption>The browser renders the map with Google Maps JavaScript API. Go evaluates geofences in-process. Cloud Build packages the app and Artifact Registry stores the Cloud Run image.</figcaption>
+      <figure className="architecture-diagram">
+        <img src="/architecture/pahunch-architecture.svg" width="1080" height="632"
+          alt="Desktop and paired phone use Google Maps and connect to Cloud Run. Go streams to Vertex AI Gemini Live, validates and saves actions in Firestore, and gets the restricted Maps key from Secret Manager. Cloud Build publishes to Artifact Registry and deploys the image to Cloud Run." />
+        <figcaption>
+          <span>Runtime in Mumbai. Service icons from the <a href="https://cloud.google.com/icons">Google Cloud icon library</a>.</span>
+          <a href="/architecture/pahunch-architecture.drawio" download>Download editable draw.io diagram</a>
+          <a href="/architecture/pahunch-architecture.svg" download>Download SVG</a>
+        </figcaption>
       </figure>
       <dl className="stack-list">{stack.map(([name, detail]) => <div key={name}><dt>{name}</dt><dd>{detail}</dd></div>)}</dl>
     </section>
@@ -100,8 +97,8 @@ function Specs() {
       <div className="doc-links">
         {[
           ['Project README', 'Local setup, feature walkthrough and test commands', '#readme'],
-          ['Architecture and performance', 'Components, data flows and measurement boundaries', '/blob/harshit/docs/ARCHITECTURE.md'],
-          ['Demo and deployment guide', 'Scenario fixtures, judge login and Cloud Run configuration', '/blob/harshit/BOLOKARO.md'],
+          ['Architecture and performance', 'Components, data flows and measurement boundaries', '/blob/main/docs/ARCHITECTURE.md'],
+          ['Demo and deployment guide', 'Scenario fixtures, judge login and Cloud Run configuration', '/blob/main/BOLOKARO.md'],
           ['Industry use cases', '18 examples with practical benefits', '/industries'],
         ].map(([title, detail, suffix]) => <a className="project-card" href={suffix.startsWith('/blob') ? 'https://github.com/yadavluv2004/GoogleHackathon' + suffix : suffix === '#readme' ? source + suffix : suffix} key={title}>
           <CodeOutlined /><div><strong>{title}</strong><p>{detail}</p></div><ArrowRightOutlined />

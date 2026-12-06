@@ -74,6 +74,7 @@ type audit struct {
 
 type workspace struct {
 	Version           int       `json:"version"`
+	FirstAudioMS      int       `json:"firstAudioMs,omitempty"`
 	Zones             []zone    `json:"zones"`
 	Position          position  `json:"position"`
 	Zone              string    `json:"zone"`

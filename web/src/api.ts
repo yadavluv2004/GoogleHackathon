@@ -6,6 +6,7 @@ export type Event = { text: string; at: string }
 export type State = {
   key: string
   version: number
+  firstAudioMs?: number
   device: 'desktop' | 'phone'
   zones: Zone[]
   position: Position

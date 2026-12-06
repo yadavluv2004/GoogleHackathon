@@ -12,7 +12,7 @@ Pahunch is a location-aware voice workspace for frontline operations. Move to a 
 2. Choose **Delivery handoff** at CP-01. Ask “Yahan mujhe kya karna hai?” in a call, or click the question for a text rehearsal.
 3. After location verification, use the optional recipient verification or demo OTP resend in Delivery. Choose **Load example** to fill the rehearsal form. Select **Prepare preview**, then **Confirm and save** after checking the readback. The sample verifies OTP `0162` and records ₹450.
 4. Repeat at **Printer service** (CP-02) and **Merchant replenishment** (CP-03). Open **Admin portal** to review all receipts and zone settings.
-5. Optionally scan **Pair phone** to use the phone microphone while the desktop presenter controls the map. The narration bar can also read the current guide step aloud using the browser's speech engine.
+5. Optionally scan **Pair phone** to use the phone microphone while the desktop presenter controls the map. The scenario bar shows the exact next line to say. The Presenter Guide and Job Action show the synthetic values in **Demo Info Only**.
 
 The three workflows use synthetic customers, cash declarations, inventory and supplier orders.
 
@@ -65,6 +65,6 @@ Smoke-test the guide from Dispatch Hub to a confirmed receipt. Changes to pair l
 
 ## Google Cloud stack
 
-The [architecture diagram](docs/ARCHITECTURE.md#components-and-data-flow) shows Cloud Run, Vertex AI with `gemini-3.8-live`, Firestore, Maps JavaScript API, Secret Manager, Cloud Build and Artifact Registry. The browser shows a live call indicator and plays a short connection chime. It preserves the live transcript on voice changes and receives state updates over SSE. The app displays the most recent transcription language estimate and distinguishes actual GPS from simulated coordinates.
+The [architecture diagram](web/public/architecture/pahunch-architecture.svg) ([editable draw.io source](web/public/architecture/pahunch-architecture.drawio)) shows Cloud Run, Vertex AI with `gemini-3.8-live`, Firestore, Maps JavaScript API, Secret Manager, Cloud Build and Artifact Registry. The browser shows a live call indicator and plays a short connection chime. It preserves the live transcript on voice changes and receives state updates over SSE. The app displays the most recent transcription language estimate and distinguishes actual GPS from simulated coordinates.
 
 Animated scenario avatars come from [Libraries.dev Bot Avatars](https://libraries.dev/bots).

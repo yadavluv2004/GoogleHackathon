@@ -5,7 +5,7 @@ import {
   AimOutlined, AudioMutedOutlined, AudioOutlined, ArrowRightOutlined, CheckCircleOutlined,
   CompassOutlined, EnvironmentOutlined, FileDoneOutlined, PhoneOutlined, QrcodeOutlined,
   SettingOutlined, ShopOutlined, SoundOutlined, ToolOutlined, TruckOutlined,
-  FullscreenOutlined, FullscreenExitOutlined, PlayCircleOutlined,
+  FullscreenOutlined, FullscreenExitOutlined,
 } from '@ant-design/icons'
 import { APIError, center, colors, request, type Action, type Config, type Point, type Position, type State, type Zone } from './api'
 import { nextStep, question, scenarios, type GuideTarget } from './guide'
@@ -16,6 +16,8 @@ import './style.css'
 import './project.css'
 import './redesign.css'
 import './pahunch.css'
+import './story.css'
+import { CallTimer, DemoInfo, StoryPrompt } from './DemoStory'
 
 const BotAvatar = lazy(() => import('bot-avatars').then(module => ({ default: module.BotAvatar })))
 const LocationMap = lazy(() => import('./Map').then(module => ({ default: module.LocationMap })))
@@ -144,7 +146,7 @@ function App() {
   const [guideOpen, setGuideOpen] = useState(() => sessionStorage.getItem('bolokaro-tour') !== 'off')
   const [answeredEpoch, setAnsweredEpoch] = useState<number>()
   const [fullscreen, setFullscreen] = useState(false)
-  const [narrating, setNarrating] = useState(false)
+  const [callStarted, setCallStarted] = useState<number>()
   const [mobileTab, setMobileTab] = useState('Talk')
   const [draft, setDraft] = useState<Zone>()
   const [isGPS, setIsGPS] = useState(false)
@@ -160,6 +162,7 @@ function App() {
   const gpsFix = useRef<Position | null>(null)
   const pairUsed = useRef(false)
   const focusTarget = useRef<GuideTarget | null>(null)
+  const timingSent = useRef(false)
 
   const expireSession = useCallback(() => {
     const wasPhone = latestState.current?.device === 'phone'
@@ -242,9 +245,22 @@ function App() {
   }
 
   useEffect(() => {
-    engine.current = new LiveCall({ status: setCallStatus, transcript: setTranscript, feedback: setVoiceFeedback, caption: (text, epoch) => {
+    engine.current = new LiveCall({ status: status => {
+      setCallStatus(status)
+      if (status === 'ready') setCallStarted(started => started ?? Date.now())
+      if (status === 'idle') setCallStarted(undefined)
+    }, transcript: setTranscript, feedback: setVoiceFeedback, caption: (text, epoch) => {
       if (text && epoch === latestState.current?.epoch) setAnsweredEpoch(epoch)
-    }, latency: setLatency, error: text => {
+    }, latency: value => {
+      if (value === null) return
+      setLatency(value)
+      const epoch = latestState.current?.epoch
+      if (epoch === undefined || timingSent.current || value < 1 || value > 60000) return
+      timingSent.current = true
+      void request<State>('/api/workspace/first-audio', { epoch, milliseconds: value }).catch(() => {
+        timingSent.current = false
+      })
+    }, error: text => {
       setMuted(false)
       engine.current?.speakNotice(text)
     } })
@@ -323,11 +339,6 @@ function App() {
   }, [mobileTab, portal, state?.epoch, state?.preview?.id])
 
   useEffect(() => {
-    window.speechSynthesis?.cancel()
-    setNarrating(false)
-  }, [state?.zone, portal])
-
-  useEffect(() => {
     if (!qr) return
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
@@ -340,7 +351,6 @@ function App() {
   const setTour = (enabled: boolean) => {
     setGuideOpen(enabled)
     sessionStorage.setItem('bolokaro-tour', enabled ? 'on' : 'off')
-    if (!enabled) { window.speechSynthesis?.cancel(); setNarrating(false) }
   }
 
   const login = async (data: { username: string; password: string }, guided: boolean) => {
@@ -367,6 +377,7 @@ function App() {
         setSelectedCase(''); sessionStorage.removeItem('pahunch-case')
         engine.current?.stop(); engine.current?.resetTranscript()
         setActionError(''); setVoiceFeedback(''); setRehearsal('')
+        setLatency(null); setContextMs(null); setAnsweredEpoch(undefined); timingSent.current = false
       }
     } catch (err) {
       const message = (err as Error).message
@@ -405,9 +416,10 @@ function App() {
   const receipt = state.receipts.find(item => item.zone === state.zone)
   const admin = portal === 'admin' && device === 'desktop'
   const scene = scenarios[state.zone as keyof typeof scenarios] || {
-    name: 'Outside job zones', story: 'No job is active here. Move to a marked stop to return to the demo.', example: '',
+    name: 'Outside job zones', story: 'You are outside the assigned stops. Use the map or choose a scenario to find a job.', example: '', facts: [],
   }
-  const guide = nextStep({ state, answered: answeredEpoch === state.epoch, admin })
+  const answered = answeredEpoch === state.epoch
+  const guide = nextStep({ state, answered, admin })
   const highlight = (target: GuideTarget) => guideOpen && guide.target === target ? ' tour-highlight' : ''
   const protectedZone = Boolean(zone?.actionRadius)
   const canMove = state.locationOwner === state.device
@@ -461,11 +473,10 @@ function App() {
 
   const toggleCall = () => {
     setVoiceFeedback('')
-    window.speechSynthesis?.cancel()
-    setNarrating(false)
     if (called) { engine.current?.stop(); setMuted(false); return }
     setMuted(false)
     setRehearsal('')
+    timingSent.current = false
     void engine.current?.start(voice, state.epoch)
   }
 
@@ -489,24 +500,12 @@ function App() {
     }
     const nextZone = state?.zones.find(item => item.id === target)
     if (nextZone && canMove) { startScenario(nextZone); return }
-    setMobileTab(nextZone ? 'Map' : 'Talk')
+    setMobileTab(nextZone ? 'Map' : target === 'prepare' || target === 'confirm' ? 'Guide' : 'Talk')
     const element = document.querySelector<HTMLElement>('[data-tour="' + target + '"]')
     if (element?.getClientRects().length) {
       element.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest' })
       element.focus({ preventScroll: true })
     } else focusTarget.current = target
-  }
-
-  function narrate() {
-    if (!window.speechSynthesis || called) return
-    window.speechSynthesis.cancel()
-    if (narrating) { setNarrating(false); return }
-    const voiceover = new SpeechSynthesisUtterance(scene.name + '. ' + scene.story + ' Next, ' + guide.title + '. ' + guide.body)
-    voiceover.lang = 'en-IN'
-    voiceover.rate = .95
-    voiceover.onend = voiceover.onerror = () => setNarrating(false)
-    setNarrating(true)
-    window.speechSynthesis.speak(voiceover)
   }
 
   const fullscreenToggle = async () => {
@@ -549,18 +548,43 @@ function App() {
           </li>
         })}
       </ol>
-      {!admin && <div className="guide-example"><strong>What can I say?</strong>
-        <p lang="hi">यहाँ मुझे क्या करना है?</p><p>{question}</p>
-        {scene.example && !receipt && <p>“{scene.example}”</p>}
-        {callStatus === 'ready' && <div className="action-buttons">
-          <Button size="small" onClick={() => askScenario(question)}>Ask what to do</Button>
-          {scene.example && !receipt && <Button size="small" onClick={() => askScenario(scene.example)}>Send guided example</Button>}
-        </div>}
-        {state.zone === 'CP-01' && !receipt && <small>Try “Resend the demo OTP” or “Verify Demo Recipient A, order DLV-450.”</small>}
+      {!admin && scene.example && !receipt && <DemoInfo scenario={scene} />}
+      {!admin && callStatus === 'ready' && scene.example && !receipt && <div className="guide-send">
+        <Button size="small" onClick={() => askScenario(answered || state.zone === 'CP-04' ? scene.example : question)}>
+          {answered || state.zone === 'CP-04' ? 'Send demo line' : 'Ask what to do'}
+        </Button>
       </div>}
     </>}
     {!guideOpen && <Button onClick={() => setTour(true)}>Show guide</Button>}
   </section>
+
+  const completion = state.receipts.length
+  const firstAudio = latency ?? state.firstAudioMs
+  const storyLine = demoComplete ? 'All three job receipts are saved. Open Admin to review the evidence.'
+    : receipt ? receipt.summary + ' ' + guide.title + '.'
+    : state.preview ? 'The agent prepared a preview. Review it in Job Action, then confirm to save the receipt.'
+    : briefingComplete ? 'The route briefing is complete. Choose a job to continue.'
+    : !scene.example ? 'Select a job from the preset locations to unlock its guide.'
+    : answered || state.zone === 'CP-04' ? 'Say: “' + scene.example + '”'
+      : 'Start a call and ask: “' + question + '”'
+
+  const jobPanel = state.preview ? <section className="panel preview-panel">
+    <div className="section-label">JOB ACTION · REVIEW</div><h2>Confirm this update</h2>
+    <p>{state.preview.summary}</p><Review state={state} />
+    <p className="inline-feedback" role={actionError ? 'alert' : undefined}>{actionError}</p>
+    <div className="action-buttons">
+      <Button onClick={() => void perform('discard', { id: state.preview?.id })}>Discard</Button>
+      <Button data-tour="confirm" className={highlight('confirm')} type="primary" onClick={() => void perform('confirm', { id: state.preview?.id })}>Confirm and save</Button>
+    </div>
+  </section> : protectedZone && !receipt ? <section data-tour="prepare" tabIndex={-1} className={'panel form-panel' + highlight('prepare')}>
+    <div className="section-label"><FileDoneOutlined /> JOB ACTION</div><h2>Prepare an update</h2>
+    <p className="quiet">{state.eligible ? 'Speak the demo line or load the sample fields for a silent rehearsal.' : 'Stay inside the action area until location is verified.'}</p>
+    {scene.example && <DemoInfo scenario={scene} />}
+    {state.zone === 'CP-01' && <RecipientCheck state={state} perform={(op, data) => void perform(op, data)} />}
+    <ActionFields key={state.epoch} state={state} error={actionError} send={action => void perform('preview', { epoch: state.epoch, action })} />
+  </section> : receipt ? <section className="panel finished-job">
+    <div className="section-label"><CheckCircleOutlined /> JOB ACTION</div><h2>Receipt saved</h2><p>{receipt.summary}</p>
+  </section> : null
 
   const ledger = <section className={'panel ledger' + highlight('ledger')} data-tour="ledger" tabIndex={-1}>
     <div className="section-label"><FileDoneOutlined /> ACTION LEDGER</div><h2>Receipts</h2>
@@ -586,17 +610,30 @@ function App() {
       </div>
     </header>
     <main className="workspace" data-case={caseID}>
-      <section className="narration" aria-label="Scenario narration">
-        <div className="narration-copy" aria-live="polite"><div className="eyebrow"><span /> {admin ? 'DISPATCH CONTROLS' : 'CURRENT SCENARIO'}{!admin && zone ? ' · ' + zone.id : ''}</div>
+      <section className="narration" aria-label={admin ? 'Admin overview' : 'Current scenario'}>
+        <div className="narration-copy"><div className="eyebrow"><span /> {admin ? 'ADMIN PORTAL' : 'CURRENT SCENARIO'}{!admin && unlocked && zone ? ' · ' + zone.id : ''}</div>
           <h1>{admin ? 'Review the field workspace' : unlocked ? scene.name : 'Start a Pahunch demo'}</h1>
-          <p>{admin ? 'Manage the map and follow each confirmed action in the ledger.' : unlocked ? scene.story : 'Choose a use case to unlock the map, voice agent and job controls.'}</p>
+          <p>{admin ? 'See what happened at each stop and verify the resulting records.' : unlocked ? scene.story : 'Choose a use case to open the story, voice agent and action form.'}</p>
+          {!admin && unlocked && <StoryPrompt key={storyLine} text={storyLine} />}
         </div>
-        <div className="narration-next"><span>DEMO PROGRESS</span><strong>{state.receipts.length} / 3 business tasks completed</strong></div>
-        <div className="narration-controls">
-          {typeof window.speechSynthesis !== 'undefined' && <Button icon={<SoundOutlined />} disabled={called || !guideOpen} onClick={narrate}>{narrating ? 'Stop narration' : 'Read aloud'}</Button>}
-          <Button icon={<PlayCircleOutlined />} aria-pressed={guideOpen} onClick={() => setTour(!guideOpen)}>{guideOpen ? 'Pause guide' : 'Resume guide'}</Button>
+        <div className="overview-stats" aria-label="Demo progress and timings">
+          <div className="progress-summary">
+            <strong>{demoComplete ? 'Demo complete' : 'Demo progress'}</strong>
+            <span>{completion} of 3 receipts saved</span>
+            <progress value={completion} max={3} aria-label="Completed job actions" />
+          </div>
+          <dl className="timing-stats">
+            <div><dt>First audio</dt><dd>{firstAudio ? firstAudio + ' ms' : 'Start a call'}</dd>{firstAudio ? <small>Browser estimate</small> : null}</div>
+            {contextMs !== null && <div><dt>Location round trip</dt><dd>{contextMs} ms</dd></div>}
+          </dl>
         </div>
       </section>
+      {admin && <section className="panel admin-goal" aria-labelledby="admin-goal-title">
+        <h2 id="admin-goal-title">What this portal is for</h2>
+        <p>Use the Admin portal to review the field workspace after someone runs a scenario. The map shows the preset Connaught Place locations where Pahunch loads a job. Select a zone to edit its boundaries, and use Device controls to choose which device can move the location during a paired demonstration. Changes stay within the current workspace.</p>
+        <p>The receipt ledger shows the confirmed delivery, service or replenishment result, along with its timestamp and location source. Download the receipts if you need to inspect the underlying records or keep demo evidence. Workspace activity helps you follow zone changes and verification events in order.</p>
+        <p>Check First audio at the top after running a call. It estimates the wait from detected speech or a sent prompt to scheduled audio playback. The demo uses synthetic jobs and receipts. Reset the workspace to repeat the walkthrough with a clean set of tasks.</p>
+      </section>}
       <div className="workspace-status" aria-live="polite">{error && <span><strong>Workspace</strong> {error}</span>}</div>
       {!admin && <section className="case-picker" aria-label="Start demo by selecting a use case">
         <div className="case-heading"><h2>Select a use case</h2>{demoComplete && <Tag color="blue">Demo complete · 3 receipts saved</Tag>}{unlocked && device === 'desktop' && <Button size="small" onClick={() => modal.confirm({
@@ -616,7 +653,6 @@ function App() {
       {admin ? <div className="admin-grid">
         <div>{mapPanel}{ledger}</div>
         <div>
-          {guidePanel}
           <section className="panel form-panel">
             <div className="section-label"><SettingOutlined /> CONFIGURATION</div><h2>Publish a geofence</h2>
             <label>Assigned job<Select value={draft?.id} placeholder="Select a zone" options={state.zones.map(item => ({ value: item.id, label: item.id + ' · ' + item.name }))}
@@ -654,10 +690,15 @@ function App() {
         <nav className="mobile-tabs" aria-label="Field sections">{['Talk', 'Map', 'Context', 'Guide'].map(tab =>
           <button key={tab} className={mobileTab === tab ? 'selected' : ''} onClick={() => { setMobileTab(tab); if (tab === 'Guide') setTour(true) }}>{tab}</button>)}</nav>
         <div className="field-grid">
-          <div className={'context-column guide-column mobile-' + mobileTab.toLowerCase()}><div className="desktop-guide">{guidePanel}</div></div>
+          <aside className={'guide-column mobile-' + mobileTab.toLowerCase()}>
+            {guidePanel}
+            {jobPanel}
+          </aside>
           <div className={'talk-column mobile-' + mobileTab.toLowerCase()}>
             <section className="panel voice-panel">
-              <div className="panel-heading"><div><div className="section-label"><AudioOutlined /> VOICE AGENT</div><h2>Talk to Pahunch</h2></div><span className="call-status" data-state={callStatus} role="status"><i aria-hidden="true" />{statusLabel}</span></div>
+              <div className="panel-heading"><div><div className="section-label"><AudioOutlined /> VOICE AGENT</div><h2>Talk to Pahunch</h2></div>
+                <div className="call-indicators"><span className="call-status" data-state={callStatus} role="status"><i aria-hidden="true" />{statusLabel}</span>
+                  {callStarted !== undefined && <CallTimer started={callStarted} />}</div></div>
               <div className="voice-stage" data-active={callStatus === 'ready'}>
                 <div className="avatar-wrap"><Suspense fallback={null}><BotAvatar type={avatar} size={124} theme="auto" state={callStatus === 'ready' && !muted ? 'working' : 'default'} interactive={false} /></Suspense></div>
                 <span>{zone ? zone.kind : 'No active job'}</span>
@@ -687,31 +728,15 @@ function App() {
               {voiceFeedback && <p className="voice-feedback" role="status">{voiceFeedback}</p>}
               {rehearsal && <div className="caption" aria-live="polite"><strong>Rehearsal response</strong><p>{rehearsal}</p></div>}
               <Conversation lines={transcript} />
-              {(latency !== null || contextMs !== null) && <div className="metrics">
-                {latency !== null && <span>First audio <b>{latency} ms est.</b></span>}
-                {contextMs !== null && <span>Location round trip <b>{contextMs} ms</b></span>}
-              </div>}
             </section>
-            {state.preview && <section className="panel preview-panel"><div className="section-label">REVIEW ACTION</div><h2>Confirm this update</h2>
-              <p>{state.preview.summary}</p><Review state={state} />
-              <p className="inline-feedback" role={actionError ? 'alert' : undefined}>{actionError}</p><div className="form-grid">
-                <Button onClick={() => void perform('discard', { id: state.preview?.id })}>Discard</Button>
-                <Button data-tour="confirm" className={highlight('confirm')} type="primary" onClick={() => void perform('confirm', { id: state.preview?.id })}>Confirm and save</Button>
-              </div></section>}
-            {protectedZone && !receipt && !state.preview && <section data-tour="prepare" tabIndex={-1} className={'panel form-panel' + highlight('prepare')}>
-              <div className="section-label"><FileDoneOutlined /> JOB ACTION</div><h2>Prepare an update</h2>
-              {!state.eligible && <p className="quiet">Stay within the action area until location is verified.</p>}
-              {state.zone === 'CP-01' && <RecipientCheck state={state} perform={(op, data) => void perform(op, data)} />}
-              <ActionFields key={state.epoch} state={state} error={actionError} send={action => void perform('preview', { epoch: state.epoch, action })} />
-            </section>}
           </div>
           <div className={'map-column context-map mobile-' + mobileTab.toLowerCase()}>
             <div className="map-slot">{mapPanel}</div>
-            <section className="panel context-panel">
+            <section className="panel context-panel context-change" key={state.zone || 'outside'} aria-label="Active location context">
               <div className="section-label"><EnvironmentOutlined /> ACTIVE CONTEXT</div>
               <h2>{zone?.kind || 'Outside all zones'}</h2>
               <p className="context-name">{state.position.source === 'gps' ? 'Device GPS' : 'Simulated'} · {state.position.lat.toFixed(5)}, {state.position.lng.toFixed(5)}</p>
-              {zone && <p className="context-name">{zone.id} · {zone.name}</p>}
+              {zone && <p className="context-name">Matched zone · <strong>{zone.id} · {zone.name}</strong></p>}
               <Tag color={state.eligible ? 'blue' : 'default'}>{state.eligible ? 'Location verified' : protectedZone ? 'Waiting for location' : 'Read only'}</Tag>
               <p className="context-brief">{state.briefing}</p>
               {!zone && <Tag>Outside preset zones</Tag>}
@@ -722,7 +747,7 @@ function App() {
             </section>
 
           </div>
-          <div className="mobile-guide" data-active={mobileTab === 'Guide'}>{guidePanel}</div>
+
         </div>
       </>}
       <ProjectFooter />

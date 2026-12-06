@@ -4,6 +4,10 @@ Pahunch is a same-origin web application for location-aware voice work. The demo
 
 ## Components and data flow
 
+![Pahunch Google Cloud architecture](../web/public/architecture/pahunch-architecture.svg)
+
+[Editable draw.io source](../web/public/architecture/pahunch-architecture.drawio) · [Official Google Cloud service icons](https://cloud.google.com/icons)
+
 ```mermaid
 flowchart LR
     Desktop["Desktop field and admin portals"]
@@ -28,7 +32,7 @@ flowchart LR
     Registry --> Gateway
 ```
 
-React and Ant Design render the map, narrator, guide, confirmation and receipt views. The guide derives its next step from the current workspace, the active job, and the presenter's progress. It highlights the relevant control. Example inputs stay in the visible form until the user prepares and confirms the update. The optional guide voice uses browser speech synthesis. It is separate from Gemini field calls.
+React and Ant Design render the map, narrator, guide, confirmation and receipt views. The guide derives its next step from the current workspace, the active job, and the presenter's progress. It highlights the relevant control. Example inputs stay in the visible form until the user prepares and confirms the update. The guide shows a timed text prompt and synthetic demo values. The active call shows elapsed time, and the latest published first-audio estimate is available in Admin.
 
 The phone exchanges a one-time QR capability for a workspace session. By default the desktop controls location and either device can claim a voice connection. A context change invalidates stale previews and switches the voice session to the new job. The admin portal can change zone geometry, transfer location authority and review the audit and receipt history.
 

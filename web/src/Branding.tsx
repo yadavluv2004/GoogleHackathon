@@ -1,7 +1,7 @@
 import { Button } from 'antd'
 import { GithubOutlined, BulbOutlined } from '@ant-design/icons'
 
-export const source = 'https://github.com/yadavluv2004/GoogleHackathon/tree/harshit'
+export const source = 'https://github.com/yadavluv2004/GoogleHackathon'
 export const team = 'Team Megatron'
 export const event = 'Build with Google Gemini'
 

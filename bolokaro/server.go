@@ -204,15 +204,16 @@ func (s *server) current(w http.ResponseWriter, r *http.Request) {
 }
 
 type changeRequest struct {
-	Position  position
-	Zone      zone
-	Action    action
-	Epoch     int
-	ID        string
-	Text      string
-	Owner     string
-	Recipient string
-	Order     string
+	Milliseconds int
+	Position     position
+	Zone         zone
+	Action       action
+	Epoch        int
+	ID           string
+	Text         string
+	Owner        string
+	Recipient    string
+	Order        string
 }
 
 func inBounds(lat, lng float64) bool {
@@ -259,6 +260,14 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 			return errMissing
 		}
 		switch op {
+		case "first-audio":
+			if item.VoiceDevice != a.device || item.VoiceUntil < now.UnixMilli() || item.Epoch != req.Epoch {
+				return errors.New("The call changed before the timing arrived")
+			}
+			if req.Milliseconds < 1 || req.Milliseconds > 60000 {
+				return errors.New("Invalid first audio timing")
+			}
+			item.FirstAudioMS = req.Milliseconds
 		case "location":
 			if item.LocationOwner != a.device {
 				return errors.New("The other device controls location")
