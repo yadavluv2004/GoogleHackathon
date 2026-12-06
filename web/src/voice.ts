@@ -26,6 +26,9 @@ export class LiveCall {
   private lines: TranscriptLine[] = []
   private pending: Partial<Record<TranscriptLine['role'], TranscriptLine>> = {}
   private speaking = false
+  private connected = false
+  private toneUntil = 0
+  private startupTimeout?: number
 
   constructor(private events: VoiceEvents) {}
 
@@ -34,9 +37,15 @@ export class LiveCall {
     const version = this.version
     this.events.status('connecting')
     try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Microphone access requires HTTPS or localhost.')
+      }
       const audio = new AudioContext()
       this.audio = audio
       await audio.resume()
+      this.startupTimeout = window.setTimeout(() => {
+        if (version === this.version) this.fail('Microphone setup timed out. Check your permission and try again.')
+      }, 25000)
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } })
       if (version !== this.version) { stream.getTracks().forEach(track => track.stop()); return }
       this.stream = stream
@@ -48,10 +57,9 @@ export class LiveCall {
       silent.gain.value = 0
       input.connect(capture).connect(silent).connect(audio.destination)
       capture.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
-        if (!this.ready || this.muted || this.speaking || this.socket?.readyState !== WebSocket.OPEN) return
+        if (!this.ready || this.muted || this.speaking || audio.currentTime < this.toneUntil || this.socket?.readyState !== WebSocket.OPEN) return
         if (this.socket.bufferedAmount > 64000) {
-          this.stop()
-          this.events.error('The connection could not keep up with microphone audio.')
+          this.fail('The connection could not keep up with microphone audio. Try starting the call again.')
           return
         }
         const samples = new Int16Array(event.data)
@@ -63,11 +71,18 @@ export class LiveCall {
         }
         this.socket.send(event.data)
       }
+      window.clearTimeout(this.startupTimeout)
       this.connect(voice, epoch)
     } catch (error) {
       if (version !== this.version) return
-      this.stop()
-      this.events.error(error instanceof Error ? error.message : 'Microphone unavailable.')
+      const message = error instanceof DOMException
+        ? ({
+            NotAllowedError: 'Microphone permission was denied. Allow access in your browser and try again.',
+            NotFoundError: 'No microphone was detected. Connect one and try again.',
+            NotReadableError: 'Your microphone is unavailable. Close other apps using it and retry.',
+          } as Record<string, string>)[error.name]
+        : undefined
+      this.fail(message || (error instanceof Error ? error.message : 'Could not start the call. Try again.'))
     }
   }
 
@@ -90,25 +105,31 @@ export class LiveCall {
     url.searchParams.set('voice', voice)
     const history = this.lines.slice(-8).map(line => ({ role: line.role, text: line.text.slice(-400) }))
     if (history.length) url.searchParams.set('resume', '1')
-    const ws = new WebSocket(url)
+    let ws: WebSocket
+    try { ws = new WebSocket(url) }
+    catch { this.fail('The voice service is unavailable. Try starting the call again.'); return }
     this.socket = ws
     ws.binaryType = 'arraybuffer'
     if (history.length) ws.onopen = () => ws.send(JSON.stringify({ type: 'resume', epoch, history }))
     window.clearTimeout(this.timeout)
     this.timeout = window.setTimeout(() => {
-      this.stop()
-      this.events.error('Gemini Live setup timed out.')
+      this.fail('The voice service took too long to connect. Try again.')
     }, 18000)
     ws.onmessage = ({ data }) => {
       if (this.socket !== ws) return
       if (data instanceof ArrayBuffer) { if (this.ready) this.play(data); return }
-      const msg = JSON.parse(data) as Message
+      let msg: Message
+      try { msg = JSON.parse(data) as Message }
+      catch { this.fail('The voice connection sent an invalid response. Start a new call to continue.'); return }
       switch (msg.type) {
         case 'ready':
           if (msg.epoch !== epoch) { this.connect(voice, msg.epoch || epoch); return }
           window.clearTimeout(this.timeout)
+          const firstConnection = !this.connected
+          this.connected = true
           this.ready = true
           this.events.status('ready')
+          if (firstConnection) this.playConnectTone()
           break
         case 'transcript':
           this.record('user', msg.text || '', msg.language, msg.finished)
@@ -140,14 +161,12 @@ export class LiveCall {
           this.connect(voice, msg.epoch || epoch)
           break
         case 'error':
-          this.stop()
-          this.events.error(msg.text || 'The call ended.')
+          this.fail(msg.text || 'The call ended. Start a new call to continue.')
       }
     }
     ws.onclose = () => {
       if (this.socket !== ws) return
-      this.stop()
-      this.events.error('The voice connection closed. Start a call to reconnect.')
+      this.fail('The voice connection closed. Start a call to reconnect.')
     }
   }
 
@@ -173,6 +192,9 @@ export class LiveCall {
   stop(notify = true) {
     this.version++
     window.clearTimeout(this.timeout)
+    window.clearTimeout(this.startupTimeout)
+    this.connected = false
+    this.toneUntil = 0
     this.ready = false
     this.muted = false
     this.speaking = false
@@ -197,8 +219,8 @@ export class LiveCall {
     this.publishTranscript()
   }
 
-  speakNotice(text: string) {
-    this.events.feedback(text)
+  speakNotice(text: string, show = true) {
+    if (show) this.events.feedback(text)
     if (!text || !window.speechSynthesis) return
     this.clearAudio()
     window.speechSynthesis.cancel()
@@ -228,6 +250,35 @@ export class LiveCall {
 
   private publishTranscript() {
     this.events.transcript([...this.lines, ...Object.values(this.pending)])
+  }
+
+  private fail(message: string) {
+    this.stop()
+    this.events.error(message)
+  }
+
+  private playConnectTone() {
+    const audio = this.audio
+    if (!audio || audio.state !== 'running') return
+    const start = audio.currentTime + 0.02
+    // Keep the connection tones out of the microphone stream.
+    this.toneUntil = start + 0.23
+    for (const [index, frequency] of [523.25, 659.25].entries()) {
+      const at = start + index * 0.11
+      const oscillator = audio.createOscillator()
+      const envelope = audio.createGain()
+      oscillator.frequency.value = frequency
+      envelope.gain.setValueAtTime(0, at)
+      envelope.gain.linearRampToValueAtTime(0.10, at + 0.018)
+      envelope.gain.exponentialRampToValueAtTime(0.001, at + 0.105)
+      oscillator.connect(envelope).connect(audio.destination)
+      oscillator.onended = () => {
+        oscillator.disconnect()
+        envelope.disconnect()
+      }
+      oscillator.start(at)
+      oscillator.stop(at + 0.11)
+    }
   }
 
   private clearAudio() {

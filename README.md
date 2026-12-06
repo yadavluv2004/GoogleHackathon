@@ -65,6 +65,6 @@ Smoke-test the guide from Dispatch Hub to a confirmed receipt. Changes to pair l
 
 ## Google Cloud stack
 
-The [architecture diagram](docs/ARCHITECTURE.md#components-and-data-flow) shows Cloud Run, Vertex AI with `gemini-3.8-live`, Firestore, Maps JavaScript API, Secret Manager, Cloud Build and Artifact Registry. The browser preserves the live transcript on supported voice changes and receives state updates over SSE. The app displays the most recent transcription language estimate and distinguishes actual GPS from simulated coordinates.
+The [architecture diagram](docs/ARCHITECTURE.md#components-and-data-flow) shows Cloud Run, Vertex AI with `gemini-3.8-live`, Firestore, Maps JavaScript API, Secret Manager, Cloud Build and Artifact Registry. The browser shows a live call indicator and plays a short connection chime. It preserves the live transcript on voice changes and receives state updates over SSE. The app displays the most recent transcription language estimate and distinguishes actual GPS from simulated coordinates.
 
 Animated scenario avatars come from [Libraries.dev Bot Avatars](https://libraries.dev/bots).

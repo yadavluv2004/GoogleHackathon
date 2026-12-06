@@ -58,7 +58,7 @@ export function RecipientCheck({ state, perform }: { state: State; perform: (op:
       <label>Recipient<Input value={recipient} onChange={e => setRecipient(e.target.value)} placeholder="Demo Recipient A" required /></label>
       <label>Order<Input value={order} onChange={e => setOrder(e.target.value)} placeholder="DLV-450" required /></label>
       <Button htmlType="submit" disabled={!state.eligible}>Verify details</Button>
-      {state.recipientVerified && <Tag color="green">Recipient verified</Tag>}
+      {state.recipientVerified && <Tag color="blue">Recipient verified</Tag>}
     </form>
     <Button disabled={!state.eligible} onClick={() => perform('resend-otp')}>Resend demo OTP</Button>
     {state.otpSentAt && <p role="status">Demo recipient inbox · <strong>0162</strong> · {new Date(state.otpSentAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</p>}

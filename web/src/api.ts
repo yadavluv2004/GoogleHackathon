@@ -42,4 +42,4 @@ export async function request<T>(path: string, body?: object): Promise<T> {
 export const pins = ['Delivery', 'Printer service', 'Merchant replenishment', 'Dispatch hub']
 export const center = { lat: 28.6328, lng: 77.2197 }
 export const bounds = { north: 28.641793, south: 28.623807, west: 77.209454, east: 77.229946 }
-export const colors = ['#00786f', '#6253a4', '#a75b17', '#425563']
+export const colors = ['#1877f2', '#6559ae', '#aa6024', '#526784']

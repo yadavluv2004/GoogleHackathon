@@ -8,16 +8,16 @@
 .project-intro p:not(.eyebrow), .project-section > p { max-width: 68ch; color: var(--muted); line-height: 1.6; }
 .specs-intro { display: grid; grid-template-columns: 1.35fr .65fr; gap: 24px; }
 .spec-links { display: flex; flex-wrap: wrap; align-items: center; gap: 15px; margin-top: 24px; }
-.spec-illustration { display: grid; place-items: center; border-radius: 24px; font-size: clamp(52px,12vw,160px); color: #9de1ca;
-  background: radial-gradient(circle at 52% 46%, #326256, #173635 60%, #112728); }
+.spec-illustration { display: grid; place-items: center; border-radius: 24px; font-size: clamp(52px,12vw,160px); color: #b8d5ff;
+  background: radial-gradient(circle at 52% 46%, #3a6290, #1a385b 60%, #14213a); }
 .spec-nav { display: flex; flex-wrap: wrap; column-gap: clamp(12px, 3vw, 38px); row-gap: 10px; border-block: 1px solid var(--line); padding: 15px 0; margin-bottom: 24px; }
 .spec-nav a { text-decoration: none; font-size: 14px; font-weight: 700; }
 .project-section { margin-bottom: 40px; scroll-margin-top: 16px; }
 .project-section > h2 { margin-bottom: 8px; font-size: 27px; }
 .architecture-flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 12px; margin: 20px 0; }
-.architecture-flow div { height: 100%; padding: 18px; border-radius: 14px; color: #e9f7f0; background: #193c39; display: grid; align-content: center; gap: 6px; }
-.architecture-flow span { color: #b8d7cb; font-size: 13px; }
-.architecture-flow > span { color: var(--teal); font-size: 1.55rem; }
+.architecture-flow div { height: 100%; padding: 18px; border-radius: 14px; color: #eef5ff; background: #1a385b; display: grid; align-content: center; gap: 6px; }
+.architecture-flow span { color: #c0d8f8; font-size: 13px; }
+.architecture-flow > span { color: var(--accent); font-size: 1.55rem; }
 .stack-list { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: white; }
 .stack-list div { display: grid; grid-template-columns: minmax(160px,.75fr) 2fr; gap: 12px; padding: 12px 17px; border-bottom: 1px solid var(--line); }
 .stack-list div:last-child { border-bottom: 0; }
@@ -31,7 +31,7 @@
 .benefit strong { display: block; color: var(--ink); margin-bottom: 3px; }
 .doc-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .doc-links a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; text-decoration: none; }
-.doc-links a:hover { border-color: var(--teal); }
+.doc-links a:hover { border-color: var(--accent); }
 .industry-toolbar { display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
 .industry-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .industry-toolbar > .ant-input-affix-wrapper { max-width: 300px; }
@@ -47,5 +47,5 @@
   .architecture-flow > span { justify-self: center; rotate: 90deg; }
 }
 .docs-overview { margin: 12px 0; }
-.docs-overview pre { overflow: auto; background: #eef5f0; padding: 10px; border-radius: 8px; font-size: 12px; }
+.docs-overview pre { overflow: auto; background: #eef4ff; padding: 10px; border-radius: 8px; font-size: 12px; }
 .docs-overview code { overflow-wrap: anywhere; }
