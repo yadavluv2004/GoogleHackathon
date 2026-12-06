@@ -1,6 +1,6 @@
-# BoloKaro system architecture
+# Pahunch system architecture
 
-BoloKaro is a same-origin web application for location-aware voice work. The demo runs on Cloud Run in the `hackathon-516815` project with Vertex AI and Firestore in `asia-south1`. All job data is synthetic.
+Pahunch is a same-origin web application for location-aware voice work. The demo runs on Cloud Run in the `hackathon-516815` project with Vertex AI and Firestore in `asia-south1`. All job data is synthetic.
 
 ## Components and data flow
 
@@ -13,13 +13,19 @@ flowchart LR
     Policy["Geofence and context policy"]
     Gemini["Vertex AI · Gemini 3.8 Live"]
     Store["Cloud Firestore"]
+    Secrets["Google Cloud Secret Manager"]
+    Build["Google Cloud Build"]
+    Registry["Artifact Registry"]
     Desktop -->|Map rendering| Maps
-    Desktop <-->|HTTPS · location and receipts| Gateway
+    Desktop <-->|HTTPS and SSE · location and receipts| Gateway
     Phone <-->|WSS · microphone and playback| Gateway
     Phone <-->|HTTPS · pairing and confirmation| Gateway
     Gateway --> Policy
     Gateway <-->|Audio and typed tool calls| Gemini
-    Gateway <-->|Transactional workspace updates| Store
+    Gateway <-->|Snapshot stream and transactional writes| Store
+    Secrets -->|Restricted Maps key| Gateway
+    Build -->|Container image| Registry
+    Registry --> Gateway
 ```
 
 React and Ant Design render the map, narrator, guide, confirmation and receipt views. The guide derives its next step from the current workspace, the active job, and the presenter's progress. It highlights the relevant control. Example inputs stay in the visible form until the user prepares and confirms the update. The optional guide voice uses browser speech synthesis. It is separate from Gemini field calls.
@@ -39,6 +45,7 @@ The phone exchanges a one-time QR capability for a workspace session. By default
 | `POST /api/login` | Start a judge workspace and issue the session cookie |
 | `POST /api/pair` | Exchange a one-time QR capability for a paired session |
 | `GET /api/state` | Read current job, location, preview and receipts |
+| `GET /api/state/stream` | Stream Firestore-backed workspace changes to desktop and phone |
 | `POST /api/workspace/location` | Update the position for the device with location authority |
 | `POST /api/workspace/preview` | Validate and stage an action |
 | `POST /api/workspace/confirm` | Commit the reviewed preview |
@@ -55,4 +62,11 @@ The phone exchanges a one-time QR capability for a workspace session. By default
 
 The [deployment guide](../BOLOKARO.md) documents runtime identity, location, model and local rehearsal. The [industry library](https://bolokaro-273825441125.asia-south1.run.app/industries) lists potential applications beyond the three implemented demo scenarios.
 
-The browser loads the map and public project views on demand. Workspace updates reuse unchanged zone geometry so polling and GPS refreshes do not recreate map overlays. The landing photograph is bundled as WebP.
+The browser loads the map and public project views on demand. Workspace updates reuse unchanged zone geometry so state changes do not recreate map overlays. The client sends new GPS fixes and refreshes simulated fixes only for active unfinished jobs. The landing and four scenario photographs are bundled as WebP. Cloud Run serves precompressed gzip JavaScript and CSS when accepted.
+
+
+## Conversation and language
+
+Pahunch limits the system prompt to the current field workspace and redirects common unrelated requests. Gemini input and output transcription create a live transcript. The interface prefers Gemini’s language tag and estimates the language from text when the tag is missing. Voice selections open a new upstream session and supply bounded same-context dialogue excerpts. The old transcript remains visible while the new voice connects. The UI displays inline validation messages and reads form errors aloud using browser speech synthesis when available. Business validation remains in Go and confirmation remains explicit.
+
+Delivery includes synthetic recipient and order checks and a demo resend inbox. It exercises the workflow without sending real SMS. The three completed tasks produce durable receipts. The fourth case is a read-only dispatch briefing.

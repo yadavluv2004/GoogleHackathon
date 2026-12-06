@@ -1,16 +1,16 @@
-# BoloKaro
+# Pahunch
 
 **Team Megatron · Build with Google Gemini**
 
-BoloKaro is a location-aware voice workspace for frontline operations. Move to a job location, ask what needs to be done, and review a proposed action before committing it. The same question can surface a delivery order, a printer checklist, or a merchant inventory record.
+Pahunch is a location-aware voice workspace for frontline operations. Move to a job location, ask what needs to be done, and review a proposed action before committing it. The same question can surface a delivery order, a printer checklist, or a merchant inventory record.
 
 [Live demo](https://bolokaro-273825441125.asia-south1.run.app) · [Specs and architecture](https://bolokaro-273825441125.asia-south1.run.app/specs) · [18 industry use cases](https://bolokaro-273825441125.asia-south1.run.app/industries) · [Demo access](BOLOKARO_DEMO_ACCESS.txt)
 
 ## Try it
 
-1. Select **Use demo login**, then **Enter workspace**. Use the presenter guide or pause it to explore.
+1. Select **Use demo login**, then **Enter workspace**. Choose a case at the top to unlock the map, voice controls and presenter guide.
 2. Choose **Delivery handoff** at CP-01. Ask “Yahan mujhe kya karna hai?” in a call, or click the question for a text rehearsal.
-3. When the location is verified, choose **Load example** to fill the rehearsal form. Select **Prepare preview**, then **Confirm and save** after checking the readback. The sample verifies OTP `0162` and records ₹450.
+3. After location verification, use the optional recipient verification or demo OTP resend in Delivery. Choose **Load example** to fill the rehearsal form. Select **Prepare preview**, then **Confirm and save** after checking the readback. The sample verifies OTP `0162` and records ₹450.
 4. Repeat at **Printer service** (CP-02) and **Merchant replenishment** (CP-03). Open **Admin portal** to review all receipts and zone settings.
 5. Optionally scan **Pair phone** to use the phone microphone while the desktop presenter controls the map. The narration bar can also read the current guide step aloud using the browser's speech engine.
 
@@ -30,7 +30,7 @@ Open [http://localhost:8080](http://localhost:8080). Local mode supports the gui
 
 ## Design highlights
 
-| Problem | BoloKaro design |
+| Problem | Pahunch design |
 | --- | --- |
 | Switching jobs requires hunting for a record | The outer geofence selects the context and allowed Gemini tools. The inner geofence gates actions. |
 | A judge needs to show the map while someone speaks | A short-lived QR invitation links the phone to the same workspace. Location and microphone ownership are separate. |
@@ -61,3 +61,10 @@ npm --prefix web run build
 ```
 
 Smoke-test the guide from Dispatch Hub to a confirmed receipt. Changes to pair links, context switching or writes should also be checked in two independent browser sessions.
+
+
+## Google Cloud stack
+
+The [architecture diagram](docs/ARCHITECTURE.md#components-and-data-flow) shows Cloud Run, Vertex AI with `gemini-3.8-live`, Firestore, Maps JavaScript API, Secret Manager, Cloud Build and Artifact Registry. The browser preserves the live transcript on supported voice changes and receives state updates over SSE. The app displays the most recent transcription language estimate and distinguishes actual GPS from simulated coordinates.
+
+Animated scenario avatars come from [Libraries.dev Bot Avatars](https://libraries.dev/bots).

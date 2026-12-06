@@ -1,6 +1,6 @@
-# BoloKaro field operations
+# Pahunch field operations
 
-BoloKaro serves the Field and Admin portals from a single Cloud Run service. This implementation lives in `bolokaro/` (Go) and `web/` (React, TypeScript, Ant Design and native browser controls). Demo login details are in [BOLOKARO_DEMO_ACCESS.txt](BOLOKARO_DEMO_ACCESS.txt).
+Pahunch serves the Field and Admin portals from a single Cloud Run service. This implementation lives in `bolokaro/` (Go) and `web/` (React, TypeScript, Ant Design and native browser controls). Demo login details are in [BOLOKARO_DEMO_ACCESS.txt](BOLOKARO_DEMO_ACCESS.txt).
 
 [Open the hosted hackathon prototype](https://bolokaro-273825441125.asia-south1.run.app).
 
@@ -59,4 +59,4 @@ go test -race ./...
 npm --prefix web run build
 ```
 
-The separate Pahunch implementation and its tests retain their original entry points. BoloKaro's synthetic fixtures are defined independently for the Connaught Place scenarios.
+The earlier Python prototype and its tests retain their original entry points. Pahunch's synthetic fixtures are defined independently for the Connaught Place scenarios.

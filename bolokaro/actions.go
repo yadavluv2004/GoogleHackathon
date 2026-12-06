@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -21,7 +22,7 @@ func briefing(w workspace) string {
 	if alreadySaved(w, w.Zone) {
 		for _, r := range w.Receipts {
 			if r.Zone == w.Zone {
-				return r.Summary + " Receipt " + r.ID + "."
+				return r.Summary
 			}
 		}
 	}
@@ -49,7 +50,7 @@ func stage(w *workspace, a action, id string, epoch int, now time.Time) error {
 	var summary, saved string
 	switch w.Zone {
 	case "CP-01":
-		if a.OTP != "0162" {
+		if a.OTP != demoOTP {
 			return errors.New("Delivery OTP did not match")
 		}
 		if a.Amount != 45000 {
@@ -78,7 +79,7 @@ func stage(w *workspace, a action, id string, epoch int, now time.Time) error {
 		return errors.New("This location has no write actions")
 	}
 	a.OTP = ""
-	w.Preview = &preview{ID: id, Zone: w.Zone, Summary: summary, Saved: saved, Action: a, Epoch: epoch, Expires: now.Add(2 * time.Minute).UnixMilli()}
+	w.Preview = &preview{ID: id, Zone: w.Zone, Summary: summary, Saved: saved, Action: a, Epoch: epoch, Expires: now.Add(2 * time.Minute).UnixMilli(), Created: now.UnixMilli()}
 	return nil
 }
 
@@ -99,5 +100,34 @@ func commit(w *workspace, id string, now time.Time) error {
 	w.Receipts = append(w.Receipts, receipt{ID: p.ID, Zone: p.Zone, Summary: p.Saved, At: now, Source: w.Position.Source, Details: &p.Action})
 	w.event(p.Saved, now)
 	w.Preview = nil
+	return nil
+}
+
+const demoOTP = "0162"
+
+func resendOTP(w *workspace, now time.Time) error {
+	if w.Zone != "CP-01" || !w.Eligible || !w.qualifies(now) || alreadySaved(*w, "CP-01") {
+		return errors.New("Enter the verified delivery zone before resending the demo code")
+	}
+	if now.UnixMilli()-w.OTPSentAt < 5000 {
+		return errors.New("Wait a few seconds before sending the code again")
+	}
+	w.OTPSentAt = now.UnixMilli()
+	w.Preview = nil
+	w.event("Delivery code sent to the demo recipient inbox", now)
+	return nil
+}
+
+func verifyRecipient(w *workspace, recipient, order string, now time.Time) error {
+	if w.Zone != "CP-01" || !w.Eligible || !w.qualifies(now) || alreadySaved(*w, "CP-01") {
+		return errors.New("Enter the verified delivery zone before checking recipient details")
+	}
+	if !strings.EqualFold(strings.TrimSpace(recipient), "Demo Recipient A") || !strings.EqualFold(strings.TrimSpace(order), "DLV-450") {
+		return errors.New("Recipient details do not match order DLV-450")
+	}
+	if !w.RecipientVerified {
+		w.event("Verified the demo recipient for DLV-450", now)
+	}
+	w.RecipientVerified = true
 	return nil
 }

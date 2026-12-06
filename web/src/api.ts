@@ -5,6 +5,7 @@ export type Receipt = { id: string; zone: string; summary: string; at: string; s
 export type Event = { text: string; at: string }
 export type State = {
   key: string
+  version: number
   device: 'desktop' | 'phone'
   zones: Zone[]
   position: Position
@@ -15,7 +16,9 @@ export type State = {
   paired: boolean
   voiceOwner: string
   locationOwner: string
-  preview: { id: string; summary: string } | null
+  preview: { id: string; summary: string; action?: Action; created?: number } | null
+  otpSentAt?: number
+  recipientVerified?: boolean
   receipts: Receipt[]
   audit: Event[]
   notes: Event[]
@@ -23,12 +26,16 @@ export type State = {
 export type Config = { live: boolean; model: string; mapsKey: string }
 export type Action = { otp?: string; amount?: number; asset?: boolean; toner?: boolean; testPrint?: boolean; quantity?: number; date?: string }
 
+export class APIError extends Error {
+  constructor(message: string, public status: number) { super(message) }
+}
+
 export async function request<T>(path: string, body?: object): Promise<T> {
   const response = await fetch(path, body === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   })
   const data = await response.json()
-  if (!response.ok) throw new Error(data.error || 'The request could not be completed.')
+  if (!response.ok) throw new APIError(data.error || 'The request could not be completed.', response.status)
   return data as T
 }
 

@@ -15,6 +15,9 @@ type GuideStep = { title: string; body: string; target: GuideTarget; label: stri
 
 export function nextStep({ state, answered, admin }: GuideInput): GuideStep {
   if (admin) return { title: 'Inspect the evidence', body: 'Check the job, recorded result, location source and timestamp for each confirmed update.', target: 'ledger', label: 'View receipts' }
+  if (state.zone === 'CP-04' && !answered && state.receipts.length < 3) {
+    return { title: 'Request a dispatch briefing', body: 'Ask for the current assignment or say “Which route should I start?” This case provides orientation without saving a business action.', target: 'question', label: 'Find the question' }
+  }
   const jobs = ['CP-01', 'CP-02', 'CP-03'] as const
   const pending = jobs.find(id => !state.receipts.some(receipt => receipt.zone === id))
   if (!pending) return { title: 'Review all three results', body: 'Each confirmed action has a saved receipt. Open the Admin portal to compare them.', target: 'admin', label: 'Open Admin portal' }

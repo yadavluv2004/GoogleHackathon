@@ -10,10 +10,13 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -161,7 +164,15 @@ func (s *server) pair(w http.ResponseWriter, r *http.Request) {
 	s.state(w, item, "phone")
 }
 
-func (s *server) state(w http.ResponseWriter, item workspace, device string) {
+type workspaceView struct {
+	workspace
+	Key        string `json:"key"`
+	Device     string `json:"device"`
+	Briefing   string `json:"briefing"`
+	VoiceOwner string `json:"voiceOwner"`
+}
+
+func workspaceState(item workspace, device string) workspaceView {
 	now := time.Now()
 	item.Eligible = item.Eligible && item.qualifies(now)
 	if item.Preview != nil && (item.Preview.Expires < now.UnixMilli() || !item.Eligible) {
@@ -172,13 +183,10 @@ func (s *server) state(w http.ResponseWriter, item workspace, device string) {
 		voiceOwner = ""
 	}
 	key := sha256.Sum256([]byte(item.Owner))
-	writeJSON(w, 200, struct {
-		workspace
-		Key        string `json:"key"`
-		Device     string `json:"device"`
-		Briefing   string `json:"briefing"`
-		VoiceOwner string `json:"voiceOwner"`
-	}{item, hex.EncodeToString(key[:12]), device, briefing(item), voiceOwner})
+	return workspaceView{item, hex.EncodeToString(key[:12]), device, briefing(item), voiceOwner}
+}
+func (s *server) state(w http.ResponseWriter, item workspace, device string) {
+	writeJSON(w, 200, workspaceState(item, device))
 }
 
 func (s *server) current(w http.ResponseWriter, r *http.Request) {
@@ -196,13 +204,15 @@ func (s *server) current(w http.ResponseWriter, r *http.Request) {
 }
 
 type changeRequest struct {
-	Position position
-	Zone     zone
-	Action   action
-	Epoch    int
-	ID       string
-	Text     string
-	Owner    string
+	Position  position
+	Zone      zone
+	Action    action
+	Epoch     int
+	ID        string
+	Text      string
+	Owner     string
+	Recipient string
+	Order     string
 }
 
 func inBounds(lat, lng float64) bool {
@@ -302,6 +312,14 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 					item.invalidate()
 				}
 			}
+		case "resend-otp", "verify-recipient":
+			if item.VoiceDevice != "" && item.VoiceDevice != a.device && item.VoiceUntil > now.UnixMilli() {
+				return errors.New("Use the active call device for this delivery check")
+			}
+			if op == "resend-otp" {
+				return resendOTP(item, now)
+			}
+			return verifyRecipient(item, req.Recipient, req.Order, now)
 		case "preview":
 			if item.VoiceDevice != "" && item.VoiceDevice != a.device && item.VoiceUntil > now.UnixMilli() {
 				return errors.New("Use the active call device to review this action")
@@ -388,6 +406,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /api/login", s.login)
 	mux.HandleFunc("POST /api/pair", s.pair)
 	mux.HandleFunc("GET /api/state", s.current)
+	mux.HandleFunc("GET /api/state/stream", s.changes)
 	mux.HandleFunc("POST /api/workspace/{operation}", s.change)
 	mux.HandleFunc("GET /api/live", s.live)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { fail(w, 404, "Unknown endpoint") })
@@ -402,6 +421,12 @@ func (s *server) routes() http.Handler {
 		if r.URL.Path == "/field" || r.URL.Path == "/admin" || r.URL.Path == "/pair" || r.URL.Path == "/specs" || r.URL.Path == "/industries" {
 			http.ServeFile(w, r, filepath.Join(dist, "index.html"))
 			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/assets/") && !strings.HasSuffix(r.URL.Path, ".gz") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			if serveCompressed(w, r, dist) {
+				return
+			}
 		}
 		files.ServeHTTP(w, r)
 	})
@@ -439,7 +464,7 @@ func run(ctx context.Context) error {
 		}
 	}
 	httpServer := http.Server{Addr: ":" + envOr("PORT", "8080"), Handler: s.routes(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second}
-	log.Printf("BoloKaro listening on %s", httpServer.Addr)
+	log.Printf("Pahunch listening on %s", httpServer.Addr)
 	return httpServer.ListenAndServe()
 }
 
@@ -447,4 +472,43 @@ func main() {
 	if err := run(context.Background()); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func serveCompressed(w http.ResponseWriter, r *http.Request, dist string) bool {
+	ext := path.Ext(r.URL.Path)
+	if ext != ".js" && ext != ".css" {
+		return false
+	}
+	w.Header().Set("Vary", "Accept-Encoding")
+	acceptsGzip := false
+	for _, encoding := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
+		kind, options, _ := strings.Cut(strings.TrimSpace(encoding), ";")
+		if !strings.EqualFold(strings.TrimSpace(kind), "gzip") {
+			continue
+		}
+		key, value, hasQuality := strings.Cut(strings.TrimSpace(options), "=")
+		if !hasQuality || key != "q" {
+			acceptsGzip = true
+			continue
+		}
+		if q, err := strconv.ParseFloat(value, 64); err == nil && q > 0 {
+			acceptsGzip = true
+		}
+	}
+	if !acceptsGzip || r.Header.Get("Range") != "" {
+		return false
+	}
+	file, err := os.Open(filepath.Join(dist, path.Clean(r.URL.Path)+".gz"))
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return false
+	}
+	w.Header().Set("Content-Encoding", "gzip")
+	w.Header().Set("Content-Type", mime.TypeByExtension(ext))
+	http.ServeContent(w, r, path.Base(r.URL.Path), info.ModTime(), file)
+	return true
 }

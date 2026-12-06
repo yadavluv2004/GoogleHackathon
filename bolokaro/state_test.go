@@ -142,3 +142,36 @@ func TestPublicProjectPagesServeApp(t *testing.T) {
 		}
 	}
 }
+
+func TestDemoRecipientAndOTP(t *testing.T) {
+	start := time.Now()
+	w := fresh("owner", start.Add(time.Hour).UnixMilli())
+	now := verifyAt(&w, zones[0], start)
+	if err := verifyRecipient(&w, "Wrong recipient", "DLV-450", now); err == nil {
+		t.Fatal("unexpected recipient accepted")
+	}
+	if err := verifyRecipient(&w, "demo recipient a", "dlv-450", now); err != nil || !w.RecipientVerified {
+		t.Fatalf("valid recipient not verified: %v", err)
+	}
+	if err := stage(&w, action{OTP: demoOTP, Amount: 45000}, "pending", w.Epoch, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := resendOTP(&w, now); err != nil || w.OTPSentAt != now.UnixMilli() || w.Preview != nil {
+		t.Fatalf("demo resend did not update inbox and invalidate preview: %v", err)
+	}
+	if err := resendOTP(&w, now.Add(time.Second)); err == nil {
+		t.Fatal("immediate resend accepted")
+	}
+}
+
+func TestWorkspaceScopeExamples(t *testing.T) {
+	if !unrelatedQuestion.MatchString("Can you explain binary search?") {
+		t.Fatal("reported unrelated prompt missed")
+	}
+	if unrelatedQuestion.MatchString("How do I verify the delivery at this stop?") {
+		t.Fatal("delivery question blocked")
+	}
+	if text := redacted("The OTP is 0162"); strings.Contains(text, "0162") {
+		t.Fatal("OTP was retained")
+	}
+}

@@ -1,20 +1,23 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Alert, App as AntApp, Button, Checkbox, ConfigProvider, Input, InputNumber, Modal, QRCode, Select, Tag } from 'antd'
+import { Alert, App as AntApp, Button, Checkbox, ConfigProvider, Input, InputNumber, Modal, QRCode, Select, Tag, theme } from 'antd'
 import {
   AimOutlined, AudioMutedOutlined, AudioOutlined, ArrowRightOutlined, CheckCircleOutlined,
   CompassOutlined, EnvironmentOutlined, FileDoneOutlined, PhoneOutlined, QrcodeOutlined,
   SettingOutlined, ShopOutlined, SoundOutlined, ToolOutlined, TruckOutlined,
   FullscreenOutlined, FullscreenExitOutlined, PlayCircleOutlined,
 } from '@ant-design/icons'
-import { center, colors, request, type Action, type Config, type Point, type Position, type State, type Zone } from './api'
+import { APIError, center, colors, request, type Action, type Config, type Point, type Position, type State, type Zone } from './api'
 import { nextStep, question, scenarios, type GuideTarget } from './guide'
-import { event, ProjectFooter, SourceLink, team } from './Branding'
-import { LiveCall } from './voice'
+import { Brand, event, ProjectFooter, SourceLink, team, ThemeButton } from './Branding'
+import { LiveCall, type TranscriptLine } from './voice'
+import { Conversation, languageLabel, ReceiptReference, RecipientCheck, Review } from './FieldExtras'
 import './style.css'
 import './project.css'
 import './redesign.css'
+import './pahunch.css'
 
+const BotAvatar = lazy(() => import('bot-avatars').then(module => ({ default: module.BotAvatar })))
 const LocationMap = lazy(() => import('./Map').then(module => ({ default: module.LocationMap })))
 const ProjectPage = lazy(() => import('./Project').then(module => ({ default: module.ProjectPage })))
 
@@ -31,10 +34,6 @@ const initialPortal = () => location.pathname === '/admin' ? 'admin' : 'field'
 const indiaDate = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', dateStyle: 'short' }).format(date)
 const formatTime = (date: string) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(date))
 
-function Brand() {
-  return <span className="brand"><span className="brand-mark"><SoundOutlined /></span><span>Bolo<span>Karo</span></span></span>
-}
-
 function Entry({ submit, busy, error, pair }: {
   submit: (data: { username: string; password: string }, guided: boolean) => void
   busy: boolean; error: string; pair: boolean
@@ -48,7 +47,7 @@ function Entry({ submit, busy, error, pair }: {
   }
   return <main className="welcome">
     <header className="welcome-header"><Brand /><span className="welcome-header-label">{team} · {event}</span>
-      <nav aria-label="Project navigation"><a href="/specs">Specs</a><a href="/industries">Industries</a><SourceLink /></nav>
+      <nav aria-label="Project navigation"><a href="/specs">Specs</a><a href="/industries">Industries</a><SourceLink /><ThemeButton /></nav>
     </header>
     <section className="welcome-grid">
       <div className="welcome-story">
@@ -79,7 +78,7 @@ function Entry({ submit, busy, error, pair }: {
   </main>
 }
 
-function ActionFields({ state, send }: { state: State; send: (action: Action) => void }) {
+function ActionFields({ state, send, error }: { state: State; send: (action: Action) => void; error: string }) {
   const [otp, setOtp] = useState('')
   const [amount, setAmount] = useState<number | null>(null)
   const [asset, setAsset] = useState(false)
@@ -99,8 +98,8 @@ function ActionFields({ state, send }: { state: State; send: (action: Action) =>
   }}>
     {state.zone === 'CP-01' && <>
       <label>Delivery OTP <Input value={otp} maxLength={4} inputMode="numeric" placeholder="4 digits" onChange={e => setOtp(e.target.value.replace(/\D/g, ''))} /></label>
-      <label>Cash received (₹) <InputNumber controls={false} min={0} value={amount} onChange={setAmount} placeholder="450" /></label>
-      <small>Demo recipient code is 0162.</small>
+      <label>Cash received (₹) <InputNumber controls={false} min={0} value={amount} onChange={setAmount} placeholder="e.g. 450" /></label>
+
     </>}
     {state.zone === 'CP-02' && <div className="checks">
       <Checkbox checked={asset} onChange={e => setAsset(e.target.checked)}>Confirmed asset PRN-07</Checkbox>
@@ -111,6 +110,7 @@ function ActionFields({ state, send }: { state: State; send: (action: Action) =>
       <label>Sugar (kg) <InputNumber min={5} max={100} step={5} value={quantity} onChange={setQuantity} placeholder="30" /></label>
       <label>Delivery date <input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
     </>}
+    <p className="inline-feedback" role={error ? 'alert' : undefined}>{error}</p>
     <div className="action-buttons">
       <Button htmlType="button" onClick={loadExample}>Load example</Button>
       <Button htmlType="submit" type="primary" disabled={!state.eligible} icon={<FileDoneOutlined />}>Prepare preview</Button>
@@ -123,6 +123,14 @@ function App() {
   const [state, setState] = useState<State>()
   const [config, setConfig] = useState<Config>()
   const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [voiceFeedback, setVoiceFeedback] = useState('')
+  const [transcript, setTranscript] = useState<TranscriptLine[]>([])
+  const [selectedCase, setSelectedCase] = useState(() => sessionStorage.getItem('pahunch-case') || '')
+  const linkedCase = useRef(new URLSearchParams(location.search).get('scenario'))
+  const linkedPair = useRef(new URLSearchParams(location.search).has('pair'))
+  const [qrUntil, setQrUntil] = useState(0)
+  const [now, setNow] = useState(Date.now())
   const [busy, setBusy] = useState(true)
   const [isPair, setIsPair] = useState(location.pathname === '/pair')
   const [portal, setPortal] = useState(initialPortal)
@@ -130,7 +138,6 @@ function App() {
   const [callStatus, setCallStatus] = useState<'connecting' | 'ready' | 'idle' | 'switching'>('idle')
   const [voice, setVoice] = useState('Kore')
   const [muted, setMuted] = useState(false)
-  const [caption, setCaption] = useState('')
   const [latency, setLatency] = useState<number | null>(null)
   const [rehearsal, setRehearsal] = useState('')
   const [guideOpen, setGuideOpen] = useState(() => sessionStorage.getItem('bolokaro-tour') !== 'off')
@@ -148,6 +155,7 @@ function App() {
   const latestRequest = useRef(0)
   const lastApplied = useRef(0)
   const moving = useRef(false)
+  const queuedPosition = useRef<Position | null>(null)
   const actionPending = useRef(false)
   const simulated = useRef<Point | null>(null)
   const gpsFix = useRef<Position | null>(null)
@@ -155,10 +163,23 @@ function App() {
   const pairUsed = useRef(false)
   const focusTarget = useRef<GuideTarget | null>(null)
 
+  const expireSession = useCallback(() => {
+    const wasPhone = latestState.current?.device === 'phone'
+    latestState.current = undefined
+    engine.current?.stop()
+    engine.current?.resetTranscript()
+    setState(undefined)
+    setIsPair(Boolean(wasPhone))
+    setError(wasPhone ? 'This phone session expired. Scan a new code from the main workspace.' : 'Your workspace expired. Open a new demo workspace to continue.')
+    setSelectedCase('')
+    sessionStorage.removeItem('pahunch-case')
+  }, [])
+
   const apply = useCallback((item: State, requestID: number) => {
     if (requestID < lastApplied.current) return
-    lastApplied.current = requestID
     const previous = latestState.current
+    if (previous?.key === item.key && previous.version > item.version) return
+    lastApplied.current = requestID
     const result = previous && sameZones(previous.zones, item.zones) ? { ...item, zones: previous.zones } : item
     latestState.current = result
     setState(result)
@@ -166,27 +187,44 @@ function App() {
 
   const refresh = useCallback(async () => {
     const id = ++latestRequest.current
-    const item = await request<State>('/api/state')
-    if (!moving.current) apply(item, id)
-  }, [apply])
+    try {
+      const item = await request<State>('/api/state')
+      if (!moving.current) apply(item, id)
+    } catch (err) {
+      if (err instanceof APIError && err.status === 401 && latestState.current) expireSession()
+      throw err
+    }
+  }, [apply, expireSession])
 
   const change = useCallback(async (operation: string, body: object = {}) => {
     const id = ++latestRequest.current
-    const item = await request<State>('/api/workspace/' + operation, body)
-    apply(item, id)
-    return item
-  }, [apply])
+    try {
+      const item = await request<State>('/api/workspace/' + operation, body)
+      apply(item, id)
+      return item
+    } catch (err) {
+      if (err instanceof APIError && err.status === 401 && latestState.current) expireSession()
+      throw err
+    }
+  }, [apply, expireSession])
 
   const move = useCallback(async (position: Position) => {
+    queuedPosition.current = position
     if (moving.current) return
     moving.current = true
-    const started = performance.now()
-    const epoch = latestState.current?.epoch
     try {
-      const item = await change('location', { position })
-      if (item.epoch !== epoch) {
-        setContextMs(Math.round(performance.now() - started))
-        setRehearsal('')
+      while (queuedPosition.current) {
+        const queued = queuedPosition.current
+        queuedPosition.current = null
+        const started = performance.now()
+        const epoch = latestState.current?.epoch
+        const item = await change('location', { position: queued })
+        if (item.epoch !== epoch) {
+          setContextMs(Math.round(performance.now() - started))
+          setRehearsal('')
+          setActionError('')
+          setVoiceFeedback('')
+        }
       }
     } catch (err) {
       setError((err as Error).message)
@@ -223,10 +261,9 @@ function App() {
   }, [change])
 
   useEffect(() => {
-    engine.current = new LiveCall({ status: setCallStatus, caption: (text, epoch) => {
-      setCaption(text)
+    engine.current = new LiveCall({ status: setCallStatus, transcript: setTranscript, feedback: setVoiceFeedback, caption: (text, epoch) => {
       if (text && epoch === latestState.current?.epoch) setAnsweredEpoch(epoch)
-    }, latency: setLatency, error: setError })
+    }, latency: setLatency, error: text => engine.current?.speakNotice(text) })
     void request<Config>('/api/config').then(setConfig).catch(() => setError('The server configuration could not be loaded.'))
     const handleBack = () => setPortal(initialPortal())
     window.addEventListener('popstate', handleBack)
@@ -250,27 +287,31 @@ function App() {
   const owner = state?.locationOwner
   useEffect(() => {
     if (!device) return
-    const timer = window.setInterval(() => { void refresh().catch(() => {}) }, 1800)
+    const events = new EventSource('/api/state/stream')
+    events.onmessage = event => {
+      if (!moving.current) apply(JSON.parse(event.data) as State, ++latestRequest.current)
+    }
+    events.addEventListener('expired', expireSession)
+    events.onerror = () => { void refresh().catch(() => {}) }
     void syncNotes()
     window.addEventListener('online', syncNotes)
-    return () => { clearInterval(timer); window.removeEventListener('online', syncNotes) }
-  }, [device, refresh, syncNotes])
+    return () => { events.close(); window.removeEventListener('online', syncNotes) }
+  }, [device, state?.key, refresh, syncNotes, apply, expireSession])
 
   useEffect(() => {
     if (!device || owner !== device) return
     const timer = window.setInterval(() => {
       const current = latestState.current
       if (!current) return
-      if (isGPS) {
-        const fix = gpsFix.current
-        if (fix) void move(fix)
-      } else if (simulated.current || current.position.source === 'simulated') {
+      const active = current.zones.find(item => item.id === current.zone)
+      const needsDwell = !current.eligible || Date.now() - current.position.time >= 5400
+      if (!moving.current && selectedCase && !isGPS && active?.actionRadius && needsDwell && current.position.source === 'simulated' &&
+          !current.receipts.some(item => item.zone === current.zone) && document.visibilityState === 'visible') {
         void move({ ...(simulated.current || current.position), source: 'simulated', accuracy: 5, time: Date.now() })
       }
-      void syncNotes()
     }, 2700)
     return () => clearInterval(timer)
-  }, [device, owner, isGPS, move, syncNotes])
+  }, [device, owner, isGPS, move, selectedCase])
 
   useEffect(() => {
     if (!isGPS || !device || owner !== device) return
@@ -304,6 +345,16 @@ function App() {
     setNarrating(false)
   }, [state?.zone, portal])
 
+  useEffect(() => {
+    if (!qr) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [qr])
+
+  useEffect(() => {
+    document.title = portal === 'admin' ? 'Admin · Pahunch' : 'Field portal · Pahunch'
+  }, [portal])
+
   const setTour = (enabled: boolean) => {
     setGuideOpen(enabled)
     sessionStorage.setItem('bolokaro-tour', enabled ? 'on' : 'off')
@@ -316,6 +367,8 @@ function App() {
     try {
       apply(await request<State>('/api/login', data), ++latestRequest.current)
       setTour(guided)
+      setSelectedCase('')
+      sessionStorage.removeItem('pahunch-case')
     } catch (err) { setError((err as Error).message) }
     finally { setBusy(false) }
   }
@@ -323,11 +376,48 @@ function App() {
   async function perform(operation: string, body: object = {}) {
     if (actionPending.current) return
     actionPending.current = true
-    setError('')
-    try { await change(operation, body) }
-    catch (err) { setError((err as Error).message) }
-    finally { actionPending.current = false }
+    const inline = ['preview', 'confirm', 'discard', 'resend-otp', 'verify-recipient'].includes(operation)
+    if (inline) setActionError('')
+    else setError('')
+    try {
+      await change(operation, body)
+      if (operation === 'reset') {
+        setSelectedCase(''); sessionStorage.removeItem('pahunch-case')
+        localStorage.removeItem('bolokaro-notes-' + latestState.current?.key)
+        setNoteStatus(''); setNote('')
+        engine.current?.stop(); engine.current?.resetTranscript()
+        setActionError(''); setVoiceFeedback(''); setRehearsal('')
+      }
+    } catch (err) {
+      const message = (err as Error).message
+      if (inline) {
+        setActionError(message)
+        engine.current?.speakNotice(message)
+      } else setError(message)
+    } finally { actionPending.current = false }
   }
+
+  useEffect(() => {
+    if (!state || state.device !== 'desktop') return
+    if (linkedCase.current && state.locationOwner === 'desktop') {
+      const item = state.zones.find(zone => zone.id === linkedCase.current)
+      linkedCase.current = null
+      if (item) {
+        setSelectedCase(item.id)
+        sessionStorage.setItem('pahunch-case', item.id)
+        simulated.current = item
+        void move({ ...item, source: 'simulated', accuracy: 5, time: Date.now() })
+      }
+    }
+    if (linkedPair.current) {
+      linkedPair.current = false
+      void request<{code:string}>('/api/workspace/pair-code',{}).then(({code})=>{
+        setQR(location.origin + '/pair#code=' + code)
+        setNow(Date.now())
+        setQrUntil(Date.now()+180000)
+      }).catch(error => setError(error.message))
+    }
+  }, [state, move])
 
   if (!state) return <Entry submit={login} busy={busy} error={error} pair={isPair} />
 
@@ -341,6 +431,28 @@ function App() {
   const highlight = (target: GuideTarget) => guideOpen && guide.target === target ? ' tour-highlight' : ''
   const protectedZone = Boolean(zone?.actionRadius)
   const canMove = state.locationOwner === state.device
+  const unlocked = Boolean(selectedCase || device === 'phone')
+  const caseID = state.zone || selectedCase
+  const avatar = ({ 'CP-01': 'drop', 'CP-02': 'droid', 'CP-03': 'clover', 'CP-04': 'cloud' } as const)[caseID as 'CP-01' | 'CP-02' | 'CP-03' | 'CP-04'] || 'cloud'
+  const language = languageLabel(transcript)
+  const briefingComplete = state.zone === 'CP-04' && answeredEpoch === state.epoch
+  const demoComplete = state.receipts.length >= 3
+  const remainingQR = Math.max(0, Math.ceil((qrUntil - now) / 1000))
+  function startScenario(item: Zone) {
+    setSelectedCase(item.id)
+    sessionStorage.setItem('pahunch-case', item.id)
+    setActionError('')
+    setVoiceFeedback('')
+    setMobileTab('Talk')
+    pick(item)
+  }
+
+  function askScenario(text: string) {
+    setVoiceFeedback('')
+    setAnsweredEpoch(state?.epoch)
+    if (callStatus === 'ready') engine.current?.ask(text)
+    else setRehearsal(state?.briefing || '')
+  }
   const called = callStatus !== 'idle'
   const voiceBlocked = Boolean(state.voiceOwner && state.voiceOwner !== state.device)
   const selectedVoiceLabel = callStatus === 'ready' ? 'Voice ready' : callStatus === 'switching' ? 'Loading voice context' : callStatus === 'connecting' ? 'Connecting microphone' : config?.live ? 'Gemini Live available' : 'Rehearsal mode'
@@ -353,6 +465,8 @@ function App() {
     try {
       const { code } = await request<{ code: string }>('/api/workspace/pair-code', {})
       setQR(location.origin + '/pair#code=' + code)
+      setQrUntil(Date.now() + 180000)
+      setNow(Date.now())
     } catch (err) { setError((err as Error).message) }
   }
 
@@ -362,9 +476,18 @@ function App() {
     setNarrating(false)
     if (called) { engine.current?.stop(); setMuted(false); return }
     setMuted(false)
-    setCaption('')
     setRehearsal('')
     void engine.current?.start(voice, state.epoch)
+  }
+
+  const exportReceipts = () => {
+    const file = new Blob([JSON.stringify(state.receipts,null,2)], { type: 'application/json' })
+    const url = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'pahunch-receipts.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url),1000)
   }
 
   const saveNote = (event: FormEvent) => {
@@ -388,7 +511,7 @@ function App() {
       return
     }
     const nextZone = state?.zones.find(item => item.id === target)
-    if (nextZone && canMove) { pick(nextZone); setMobileTab('Talk'); return }
+    if (nextZone && canMove) { startScenario(nextZone); return }
     setMobileTab(nextZone ? 'Map' : 'Talk')
     const element = document.querySelector<HTMLElement>('[data-tour="' + target + '"]')
     if (element?.getClientRects().length) {
@@ -428,14 +551,8 @@ function App() {
       pick={admin ? point => { if (draft) setDraft({ ...draft, ...point }) } : pick} /></Suspense></div>
     {!admin && <>
       <div className="map-meta"><span><i /> {state.position.source === 'gps' ? 'Device GPS' : 'Simulated location'} · {state.position.lat.toFixed(5)}, {state.position.lng.toFixed(5)}</span>
-        <button disabled={!canMove} className="text-control" onClick={() => pick(center)}>Outside zones</button></div>
-      <div className="scenario-list">{state.zones.map((item, index) => {
-        const Icon = sceneIcons[index]
-        return <button key={item.id} data-tour={item.id} className={(item.id === state.zone ? 'scenario active' : 'scenario') + highlight(item.id as GuideTarget)} disabled={!canMove} onClick={() => pick(item)}>
-          <span className="scenario-icon" style={{ color: colors[index] }}><Icon /></span>
-          <span><strong>{item.kind}</strong><small>{item.id} · {item.name}</small></span><ArrowRightOutlined />
-        </button>
-      })}</div>
+        <Button size="small" disabled={!canMove} onClick={() => pick(center)}>Move outside zones</Button></div>
+
     </>}
   </section>
 
@@ -444,7 +561,7 @@ function App() {
     <h2>{guideOpen ? guide.title : 'Explore on your own'}</h2>
     <p>{guideOpen ? guide.body : 'Turn the guide back on to see the next step and highlight its control.'}</p>
     {guideOpen && <>
-      <Button type="primary" onClick={goToStep} icon={<ArrowRightOutlined />} iconPlacement="end" block>{guide.label}</Button>
+      <Button onClick={goToStep} icon={<ArrowRightOutlined />} iconPlacement="end" block>{guide.label}</Button>
       <ol className="guide-checklist" aria-label="Demo progress">
         {(['CP-01', 'CP-02', 'CP-03'] as const).map(id => {
           const done = state.receipts.some(item => item.zone === id)
@@ -455,13 +572,22 @@ function App() {
           </li>
         })}
       </ol>
-      {scene.example && !receipt && !admin && <div className="guide-example"><strong>Try saying</strong><p>“{scene.example}”</p><small>For a silent demo, choose Load example in the job form.</small></div>}
+      {!admin && <div className="guide-example"><strong>What can I say?</strong>
+        <p lang="hi">यहाँ मुझे क्या करना है?</p><p>{question}</p>
+        {scene.example && !receipt && <p>“{scene.example}”</p>}
+        {callStatus === 'ready' && <div className="action-buttons">
+          <Button size="small" onClick={() => askScenario(question)}>Ask what to do</Button>
+          {scene.example && !receipt && <Button size="small" onClick={() => askScenario(scene.example)}>Send guided example</Button>}
+        </div>}
+        {state.zone === 'CP-01' && !receipt && <small>Try “Resend the demo OTP” or “Verify Demo Recipient A, order DLV-450.”</small>}
+      </div>}
     </>}
     {!guideOpen && <Button onClick={() => setTour(true)}>Show guide</Button>}
   </section>
 
   const ledger = <section className={'panel ledger' + highlight('ledger')} data-tour="ledger" tabIndex={-1}>
     <div className="section-label"><FileDoneOutlined /> ACTION LEDGER</div><h2>Receipts</h2>
+    {state.receipts.length > 0 && <Button size="small" onClick={exportReceipts}>Export receipts</Button>}
     {!state.receipts.length && <p className="quiet">Confirmed job actions will appear here.</p>}
     {state.receipts.map(item => <article className="ledger-row" key={item.id}><CheckCircleOutlined /><div><strong>{item.summary}</strong>
       <small>{item.zone} · {item.source} · {formatTime(item.at)} IST · {item.id.slice(0, 10)}</small></div></article>)}
@@ -475,26 +601,41 @@ function App() {
           {device === 'desktop' && <button data-tour="admin" className={(portal === 'admin' ? 'selected' : '') + highlight('admin')} onClick={() => changePortal('admin')}><SettingOutlined /> Admin portal</button>}
           <a href="/specs">Specs</a><a href="/industries">Industries</a>
         </nav>
-        <div className="header-actions"><SourceLink />
+        <div className="header-actions"><SourceLink /><ThemeButton />
           {document.fullscreenEnabled && <Button className="fullscreen-button" type="text" aria-label={fullscreen ? 'Exit full screen' : 'Enter full screen'}
             title={fullscreen ? 'Exit full screen' : 'Enter full screen'} onClick={() => void fullscreenToggle()} icon={fullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />} />}
           {device === 'desktop' ? <Button icon={<QrcodeOutlined />} onClick={pairPhone}>{state.paired ? 'Phone paired' : 'Pair phone'}</Button> : <Tag color="cyan">Paired phone</Tag>}
         </div>
       </div>
     </header>
-    <main className="workspace">
+    <main className="workspace" data-case={caseID}>
       <section className="narration" aria-label="Scenario narration">
         <div className="narration-copy" aria-live="polite"><div className="eyebrow"><span /> {admin ? 'DISPATCH CONTROLS' : 'CURRENT SCENARIO'}{!admin && zone ? ' · ' + zone.id : ''}</div>
-          <h1>{admin ? 'Review the field workspace' : scene.name}</h1>
-          <p>{admin ? 'Manage the map and follow each confirmed action in the ledger.' : scene.story}</p>
+          <h1>{admin ? 'Review the field workspace' : unlocked ? scene.name : 'Start a Pahunch demo'}</h1>
+          <p>{admin ? 'Manage the map and follow each confirmed action in the ledger.' : unlocked ? scene.story : 'Choose a use case to unlock the map, voice agent and job controls.'}</p>
         </div>
-        <div className="narration-next"><span>{guideOpen ? 'UP NEXT' : 'GUIDE PAUSED'}</span><strong>{guideOpen ? guide.title : 'Free exploration'}</strong></div>
+        <div className="narration-next"><span>DEMO PROGRESS</span><strong>{state.receipts.length} / 3 business tasks completed</strong></div>
         <div className="narration-controls">
           {typeof window.speechSynthesis !== 'undefined' && <Button icon={<SoundOutlined />} disabled={called || !guideOpen} onClick={narrate}>{narrating ? 'Stop narration' : 'Read aloud'}</Button>}
           <Button icon={<PlayCircleOutlined />} aria-pressed={guideOpen} onClick={() => setTour(!guideOpen)}>{guideOpen ? 'Pause guide' : 'Resume guide'}</Button>
         </div>
       </section>
-      {error && <Alert className="error" type="error" title={error} showIcon closable={{ onClose: () => setError('') }} />}
+      {error && <div className="workspace-notice"><Alert type="error" title={error} showIcon closable={{ onClose: () => setError('') }} /></div>}
+      {!admin && <section className="case-picker" aria-label="Start demo by selecting a use case">
+        <div className="case-heading"><h2>Select a use case</h2>{demoComplete && <Tag color="green">Demo complete · 3 receipts saved</Tag>}{unlocked && device === 'desktop' && <Button size="small" onClick={() => modal.confirm({
+          title: 'Reset this demo?', content: 'This clears the current synthetic receipts, delivery checks and notes.',
+          onOk: async () => { simulated.current = null; gpsFix.current = null; setIsGPS(false); await perform('reset') },
+        })}>Reset demo</Button>}</div>
+        <div className="scenario-list">{state.zones.map((item,index) => {
+          const Icon = sceneIcons[index]
+          const active = unlocked && (state.zone === item.id || (!state.zone && selectedCase === item.id))
+          return <button type="button" key={item.id} data-tour={item.id} aria-pressed={active}
+            className={'scenario' + (active ? ' active' : '') + highlight(item.id as GuideTarget)}
+            disabled={!canMove} onClick={() => startScenario(item)}>
+            <span className="scenario-icon"><Icon /></span><span><strong>{item.kind}</strong><small>{item.id} · {item.name}</small></span><ArrowRightOutlined />
+          </button>
+        })}</div>
+      </section>}
       {admin ? <div className="admin-grid">
         <div>{mapPanel}{ledger}</div>
         <div>
@@ -527,20 +668,21 @@ function App() {
             } })}>Reset demo workspace</Button>
           </section>
           <section className="panel form-panel"><h2>Workspace activity</h2>
-            {[...state.audit].reverse().map((item, index) => <div className="activity" key={index}><strong>{item.text}</strong><small>{formatTime(item.at)} IST</small></div>)}
-            {state.notes.map((item, index) => <div className="activity" key={'note' + index}><strong>{item.text.split(' · ').slice(1).join(' · ')}</strong><small>Field note · {formatTime(item.at)} IST</small></div>)}
+            <div className="activity-list">{[...state.audit.filter(item=>item.text !== 'Field note synced'), ...state.notes.map(item=>({...item,text:item.text.split(' · ').slice(1).join(' · ')}))]
+              .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).map((item,index)=><div className="activity" key={index}>
+                <strong>{item.text}</strong><small>{formatTime(item.at)} IST</small></div>)}</div>
           </section>
         </div>
-      </div> : <>
+      </div> : !unlocked ? <section className="panel workspace-locked"><CompassOutlined /><h2>Choose a scenario above</h2><p>The map, voice controls and guided steps are available once you start a case.</p></section> : <>
         <nav className="mobile-tabs" aria-label="Field sections">{['Talk', 'Map', 'Context', 'Guide'].map(tab =>
           <button key={tab} className={mobileTab === tab ? 'selected' : ''} onClick={() => { setMobileTab(tab); if (tab === 'Guide') setTour(true) }}>{tab}</button>)}</nav>
         <div className="field-grid">
-          <div className={'map-column mobile-' + mobileTab.toLowerCase()}>{mapPanel}</div>
+          <div className={'context-column guide-column mobile-' + mobileTab.toLowerCase()}><div className="desktop-guide">{guidePanel}</div></div>
           <div className={'talk-column mobile-' + mobileTab.toLowerCase()}>
             <section className="panel voice-panel">
-              <div className="panel-heading"><div><div className="section-label"><AudioOutlined /> VOICE AGENT</div><h2>Talk to BoloKaro</h2></div><Tag color={callStatus === 'ready' ? 'green' : 'default'}>{selectedVoiceLabel}</Tag></div>
+              <div className="panel-heading"><div><div className="section-label"><AudioOutlined /> VOICE AGENT</div><h2>Talk to Pahunch</h2></div><Tag color={callStatus === 'ready' ? 'green' : 'default'}>{selectedVoiceLabel}</Tag></div>
               <div className="voice-stage">
-                <div className="waves" aria-hidden="true">{[10, 20, 29, 42, 30, 48, 60, 76, 51, 34, 49, 28, 16].map((height, i) => <i key={i} style={{ height, opacity: .35 + (6 - Math.abs(6 - i)) * .10 }} />)}</div>
+                <div className="avatar-wrap"><Suspense fallback={null}><BotAvatar type={avatar} size={124} theme="dark" state={callStatus === 'ready' ? 'working' : 'default'} interactive={false} /></Suspense></div>
                 <span>{zone ? zone.kind : 'No active job'}</span>
                 <Button type="primary" size="large" icon={called ? <PhoneOutlined /> : <AudioOutlined />}
                   disabled={(!config?.live || voiceBlocked) && !called} onClick={toggleCall}>{called ? 'End call' : 'Start call'}</Button>
@@ -553,44 +695,53 @@ function App() {
                 <Button size="small" disabled={callStatus !== 'ready'} icon={muted ? <AudioMutedOutlined /> : <AudioOutlined />} onClick={() => {
                   engine.current?.mute(!muted); setMuted(!muted)
                 }}>{muted ? 'Unmute' : 'Mute'}</Button>
-                <span>Hindi · Tamil · English</span>
+                <Tag title="Language from Gemini transcription when available, otherwise estimated from text">{language ? 'Detected: ' + language : 'Listening languages: Hindi · Tamil · English'}</Tag>
               </div>
-              <Button block data-tour="question" className={highlight('question')} onClick={() => {
-                setAnsweredEpoch(state.epoch)
-                if (callStatus === 'ready') engine.current?.ask(question)
-                else setRehearsal(state.briefing)
-              }} icon={<SoundOutlined />}>{question}</Button>
-              {(caption || rehearsal) && <div className="caption" aria-live="polite"><strong>{caption ? 'Gemini caption' : 'Rehearsal response'}</strong><p>{caption || rehearsal}</p></div>}
-              <div className="metrics"><span>First audio <b>{latency === null ? '—' : latency + ' ms est.'}</b></span><span>Location round trip <b>{contextMs === null ? '—' : contextMs + ' ms'}</b></span></div>
+              <Button block data-tour="question" className={highlight('question')} onClick={() => askScenario(question)} icon={<SoundOutlined />}>{question}</Button>
+              {voiceFeedback && <p className="voice-feedback" role="status">{voiceFeedback}</p>}
+              {rehearsal && <div className="caption" aria-live="polite"><strong>Rehearsal response</strong><p>{rehearsal}</p></div>}
+              <Conversation lines={transcript} />
+              {(latency !== null || contextMs !== null) && <div className="metrics">
+                {latency !== null && <span>First audio <b>{latency} ms est.</b></span>}
+                {contextMs !== null && <span>Location round trip <b>{contextMs} ms</b></span>}
+              </div>}
             </section>
             {state.preview && <section className="panel preview-panel"><div className="section-label">REVIEW ACTION</div><h2>Confirm this update</h2>
-              <p>{state.preview.summary}</p><div className="form-grid">
+              <p>{state.preview.summary}</p><Review state={state} />
+              <p className="inline-feedback" role={actionError ? 'alert' : undefined}>{actionError}</p><div className="form-grid">
                 <Button onClick={() => void perform('discard', { id: state.preview?.id })}>Discard</Button>
                 <Button data-tour="confirm" className={highlight('confirm')} type="primary" onClick={() => void perform('confirm', { id: state.preview?.id })}>Confirm and save</Button>
               </div></section>}
             {protectedZone && !receipt && !state.preview && <section data-tour="prepare" tabIndex={-1} className={'panel form-panel' + highlight('prepare')}>
               <div className="section-label"><FileDoneOutlined /> JOB ACTION</div><h2>Prepare an update</h2>
               {!state.eligible && <p className="quiet">Stay within the action area until location is verified.</p>}
-              <ActionFields key={state.epoch} state={state} send={action => void perform('preview', { epoch: state.epoch, action })} />
+              {state.zone === 'CP-01' && <RecipientCheck state={state} perform={(op, data) => void perform(op, data)} />}
+              <ActionFields key={state.epoch} state={state} error={actionError} send={action => void perform('preview', { epoch: state.epoch, action })} />
             </section>}
           </div>
-          <div className={'context-column mobile-' + mobileTab.toLowerCase()}>
-            <div className="desktop-guide">{guidePanel}</div>
+          <div className={'map-column context-map mobile-' + mobileTab.toLowerCase()}>
+            <div className="map-slot">{mapPanel}</div>
             <section className="panel context-panel">
               <div className="section-label"><EnvironmentOutlined /> ACTIVE CONTEXT</div>
               <h2>{zone?.kind || 'Outside all zones'}</h2>
+              <p className="context-name">{state.position.source === 'gps' ? 'Device GPS' : 'Simulated'} · {state.position.lat.toFixed(5)}, {state.position.lng.toFixed(5)}</p>
               {zone && <p className="context-name">{zone.id} · {zone.name}</p>}
               <Tag color={state.eligible ? 'green' : protectedZone ? 'gold' : 'default'}>{state.eligible ? 'Location verified' : protectedZone ? 'Waiting for location' : 'Read only'}</Tag>
               <p className="context-brief">{state.briefing}</p>
-              {receipt && <div className="receipt"><CheckCircleOutlined /><strong>Receipt saved</strong><small>{receipt.id.slice(0, 10)} · {formatTime(receipt.at)} IST</small></div>}
+              {!zone && <Tag>Outside preset zones</Tag>}
+              {(receipt || briefingComplete) && <div className="receipt"><CheckCircleOutlined /><strong>{demoComplete ? 'Demo complete' : receipt ? 'Task completed · Receipt saved' : 'Dispatch briefing completed'}</strong>
+                {receipt && <><p>{receipt.summary}</p><small><ReceiptReference receipt={receipt} /> · {formatTime(receipt.at)} IST</small></>}
+                {!demoComplete && <Button size="small" onClick={goToStep}>{guide.label}</Button>}
+              </div>}
             </section>
-            <section className="panel form-panel">
+            <section className="panel form-panel field-note">
               <h2>Field note</h2>
               <form className="note-form" onSubmit={saveNote}>
                 <Input.TextArea aria-label="Field note" rows={2} maxLength={500} value={note} onChange={e => setNote(e.target.value)} placeholder="Record an observation…" />
                 <Button htmlType="submit" disabled={!note.trim()}>Save note</Button>
               </form>
               {noteStatus && <p className="quiet" role="status">{noteStatus}</p>}
+              {state.notes.length > 0 && <ul className="recent-notes">{[...state.notes].reverse().slice(0,3).map((item,index)=><li key={index}>{item.text.split(' · ').slice(1).join(' · ')}</li>)}</ul>}
             </section>
           </div>
           <div className="mobile-guide" data-active={mobileTab === 'Guide'}>{guidePanel}</div>
@@ -599,7 +750,9 @@ function App() {
       <ProjectFooter />
     </main>
     <Modal open={Boolean(qr)} title="Talk from your phone" onCancel={() => setQR('')} footer={null}>
-      <div className="pair-modal"><QRCode value={qr || 'https://localhost'} size={192} /><p>Scan with your phone camera. This link works once and expires in three minutes.</p>
+      <div className="pair-modal"><QRCode value={qr || 'https://localhost'} size={192} /><p>{remainingQR ? 'Scan with your phone camera. This link works once.' : 'This pairing link expired.'}</p>
+        <p aria-label="Pairing time remaining">{Math.floor(remainingQR / 60)}:{String(remainingQR % 60).padStart(2,'0')} remaining</p>
+        <Button onClick={pairPhone}>Regenerate link</Button>
         <Input readOnly value={qr} aria-label="Phone pairing link" onFocus={e => e.target.select()} />
         <Button onClick={() => void navigator.clipboard.writeText(qr).catch(() => setError('Select and copy the pairing link above.'))}>Copy link</Button>
       </div>
@@ -609,7 +762,28 @@ function App() {
 
 const publicPage = location.pathname === '/specs' ? 'specs' : location.pathname === '/industries' ? 'industries' : null
 
-createRoot(document.getElementById('root')!).render(<ConfigProvider theme={{ token: {
-  colorPrimary: '#00786f', colorText: '#19312f', colorBorder: '#d8e1dc', borderRadius: 11,
+function Root() {
+  const [dark, setDark] = useState(() => {
+    const initial = localStorage.getItem('pahunch-theme') === 'dark' ||
+      (!localStorage.getItem('pahunch-theme') && matchMedia('(prefers-color-scheme: dark)').matches)
+    document.documentElement.dataset.theme = initial ? 'dark' : 'light'
+    return initial
+  })
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    const toggle = () => {
+      const mode = dark ? 'light' : 'dark'
+      document.documentElement.dataset.theme = mode
+      localStorage.setItem('pahunch-theme', mode)
+      setDark(!dark)
+    }
+    window.addEventListener('pahunch-theme',toggle)
+    return () => window.removeEventListener('pahunch-theme',toggle)
+  },[dark])
+  return <ConfigProvider theme={{ algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm, token: {
+  colorPrimary: dark ? '#58cfb1' : '#00786f', colorText: dark ? '#e6efec' : '#19312f', colorBorder: dark ? '#3c5954' : '#d8e1dc', borderRadius: 11,
   fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif', controlHeight: 38,
-} }}><AntApp>{publicPage ? <Suspense fallback={<main className="project-content" role="status">Loading project…</main>}><ProjectPage page={publicPage} /></Suspense> : <App />}</AntApp></ConfigProvider>)
+} }}><AntApp>{publicPage ? <Suspense fallback={<main className="project-content" role="status">Loading project…</main>}><ProjectPage page={publicPage} /></Suspense> : <App />}</AntApp></ConfigProvider>
+}
+
+createRoot(document.getElementById('root')!).render(<Root />)

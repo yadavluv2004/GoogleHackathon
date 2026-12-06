@@ -55,6 +55,7 @@ type preview struct {
 	Action  action `json:"action"`
 	Epoch   int    `json:"epoch"`
 	Expires int64  `json:"expires"`
+	Created int64  `json:"created"`
 }
 
 type receipt struct {
@@ -72,27 +73,30 @@ type audit struct {
 }
 
 type workspace struct {
-	Zones         []zone    `json:"zones"`
-	Position      position  `json:"position"`
-	Zone          string    `json:"zone"`
-	Epoch         int       `json:"epoch"`
-	Eligible      bool      `json:"eligible"`
-	Samples       int       `json:"-"`
-	FirstFix      int64     `json:"-"`
-	Preview       *preview  `json:"preview"`
-	Receipts      []receipt `json:"receipts"`
-	Audit         []audit   `json:"audit"`
-	Notes         []audit   `json:"notes"`
-	Owner         string    `json:"-"`
-	Phone         string    `json:"-"`
-	Paired        bool      `json:"paired"`
-	PairCode      string    `json:"-"`
-	PairUntil     int64     `json:"-"`
-	VoiceDevice   string    `json:"-"`
-	VoiceLease    string    `json:"-"`
-	VoiceUntil    int64     `json:"-"`
-	LocationOwner string    `json:"locationOwner"`
-	Expires       int64     `json:"-"`
+	Version           int       `json:"version"`
+	Zones             []zone    `json:"zones"`
+	Position          position  `json:"position"`
+	Zone              string    `json:"zone"`
+	Epoch             int       `json:"epoch"`
+	Eligible          bool      `json:"eligible"`
+	Samples           int       `json:"-"`
+	FirstFix          int64     `json:"-"`
+	Preview           *preview  `json:"preview"`
+	Receipts          []receipt `json:"receipts"`
+	Audit             []audit   `json:"audit"`
+	Notes             []audit   `json:"notes"`
+	Owner             string    `json:"-"`
+	Phone             string    `json:"-"`
+	Paired            bool      `json:"paired"`
+	PairCode          string    `json:"-"`
+	PairUntil         int64     `json:"-"`
+	VoiceDevice       string    `json:"-"`
+	VoiceLease        string    `json:"-"`
+	VoiceUntil        int64     `json:"-"`
+	LocationOwner     string    `json:"locationOwner"`
+	Expires           int64     `json:"-"`
+	OTPSentAt         int64     `json:"otpSentAt,omitempty"`
+	RecipientVerified bool      `json:"recipientVerified,omitempty"`
 }
 
 func fresh(owner string, expires int64) workspace {
@@ -240,9 +244,11 @@ func (m *memoryStore) update(_ context.Context, id string, fn func(*workspace) e
 		return workspace{}, errMissing
 	}
 	w = clone(w)
+	nextVersion := w.Version + 1
 	if err := fn(&w); err != nil {
 		return workspace{}, err
 	}
+	w.Version = nextVersion
 	m.items[id] = w
 	return clone(w), nil
 }
@@ -284,9 +290,11 @@ func (s firestoreStore) update(ctx context.Context, id string, fn func(*workspac
 		if err != nil {
 			return err
 		}
+		nextVersion := w.Version + 1
 		if err = fn(&w); err != nil {
 			return err
 		}
+		w.Version = nextVersion
 		updated = w
 		return tx.Set(ref, w)
 	})

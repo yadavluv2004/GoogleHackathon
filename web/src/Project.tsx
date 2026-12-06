@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRightOutlined, CodeOutlined, DeploymentUnitOutlined, SearchOutlined } from '@ant-design/icons'
 import { Button, Input, Tag } from 'antd'
-import { ProjectFooter, source, SourceLink, team } from './Branding'
+import { Brand, ProjectFooter, source, SourceLink, team, ThemeButton } from './Branding'
 
 const applications = [
   ['Parcel delivery', 'Logistics', 'Verify a handoff and capture cash at the assigned stop.', 'Fewer wrong-address updates and clearer proof of delivery.'],
@@ -24,6 +24,7 @@ const applications = [
   ['Events and venues', 'Services', 'Assign stage or booth checks by zone and confirm readiness by voice.', 'A clearer readiness picture for event operations.'],
 ] as const
 
+const demoLinks: Record<string,string> = { 'Parcel delivery':'CP-01','Field IT service':'CP-02','Grocery retail':'CP-03' }
 const groups = ['All industries', 'Logistics', 'Services', 'Commerce', 'Infrastructure'] as const
 const stack = [
   ['React + Ant Design', 'Workspace, guide, map and confirmation UI. An AudioWorklet downsamples live microphone frames.'],
@@ -48,7 +49,7 @@ function Industries() {
     </div>
     <p className="results-count" role="status">{shown.length} {shown.length === 1 ? 'application' : 'applications'}</p>
     <div className="industry-grid">{shown.map(([name, category, scenario, benefit]) =>
-      <article className="project-card" key={name}><Tag>{category}</Tag><h2>{name}</h2><p>{scenario}</p><p className="benefit"><strong>Potential benefit</strong> {benefit}</p></article>)}</div>
+      <article className="project-card" key={name}><Tag>{category}</Tag><h2>{name}</h2><p>{scenario}</p><p className="benefit"><strong>Potential benefit</strong> {benefit}</p>{demoLinks[name] && <a className="try-scenario" href={'/field?scenario='+demoLinks[name]}>Try it <ArrowRightOutlined /></a>}</article>)}</div>
     {!shown.length && <p className="project-card">No matches. Try a different industry or keyword.</p>}
   </>
 }
@@ -56,18 +57,25 @@ function Industries() {
 function Specs() {
   return <>
     <div className="project-intro specs-intro"><div><p className="eyebrow"><span /> PROJECT SPECIFICATIONS</p><h1>From a location to a confirmed action</h1>
-      <p>BoloKaro gives field teams a voice workspace that knows which job is in front of them. Go validates each action before it reaches Firestore.</p>
+      <p>Pahunch gives field teams a voice workspace that knows which job is in front of them. Go validates each action before it reaches Firestore.</p>
       <div className="spec-links"><Button href="/field" type="primary" icon={<ArrowRightOutlined />}>Open the demo</Button><SourceLink /></div></div>
       <div className="spec-illustration" aria-hidden="true"><DeploymentUnitOutlined /></div>
     </div>
     <nav className="spec-nav" aria-label="Specifications sections"><a href="#architecture">Architecture</a><a href="#innovation">Innovation</a><a href="#performance">Performance</a><a href="#documentation">Documentation</a></nav>
     <section className="project-section" id="architecture"><h2>System architecture</h2>
       <p>Desktop and phone share one workspace. The phone can own the microphone while the desktop directs the simulated location.</p>
-      <div className="architecture-flow" aria-label="Architecture data flow">
-        <div><strong>Desktop &amp; phone</strong><span>Map, mic, preview and confirmation</span></div><span aria-hidden="true">⇄</span>
-        <div><strong>Cloud Run · Go</strong><span>Policy, context and streaming</span></div><span aria-hidden="true">⇄</span>
-        <div><strong>Gemini Live + Firestore</strong><span>Spoken responses and durable records</span></div>
-      </div>
+      <figure className="google-architecture" aria-label="Google Cloud architecture and data flows">
+        <div className="architecture-node"><strong>Browser &amp; paired phone</strong><span>React · AudioWorklet · Ant Design</span></div>
+        <div className="architecture-edge">HTTPS · SSE · WebSocket ↓</div>
+        <div className="architecture-node cloud-node"><strong>Google Cloud Run</strong><span>Go API · geofences · action validation</span></div>
+        <div className="architecture-edge">Streaming audio, state and runtime credentials ↓</div>
+        <div className="architecture-services">
+          <div className="architecture-node"><strong>Vertex AI</strong><span>gemini-3.8-live · native audio and typed tools</span></div>
+          <div className="architecture-node"><strong>Cloud Firestore</strong><span>Workspace stream · previews · receipts</span></div>
+          <div className="architecture-node"><strong>Secret Manager</strong><span>Restricted browser Maps key</span></div>
+        </div>
+        <figcaption>The browser renders the map with Google Maps JavaScript API. Go evaluates geofences in-process. Cloud Build packages the app and Artifact Registry stores the Cloud Run image.</figcaption>
+      </figure>
       <dl className="stack-list">{stack.map(([name, detail]) => <div key={name}><dt>{name}</dt><dd>{detail}</dd></div>)}</dl>
     </section>
     <section className="project-section" id="innovation"><h2>What makes it different</h2><div className="spec-feature-grid">
@@ -104,11 +112,15 @@ function Specs() {
 }
 
 export function ProjectPage({ page }: { page: 'specs' | 'industries' }) {
+  useEffect(() => { document.title = (page === 'specs' ? 'Specs' : 'Industries') + ' · Pahunch' },[page])
   return <div className="project-page">
     <header className="app-header"><div className="header-inner">
-      <a className="project-home" href="/field">BoloKaro <small>{team}</small></a>
+      <a className="project-home app-identity" href="/field"><Brand /><small>{team}</small></a>
       <nav aria-label="Project navigation"><a href="/field">Field portal</a><a href="/admin">Admin portal</a><a href="/specs" aria-current={page === 'specs' ? 'page' : undefined}>Specs</a><a href="/industries" aria-current={page === 'industries' ? 'page' : undefined}>Industries</a></nav>
-      <SourceLink />
+      <div className="header-actions"><SourceLink /><ThemeButton />
+        {document.fullscreenEnabled && <Button onClick={() => { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}) }}>Full screen</Button>}
+        <Button href="/field?pair=1">Pair phone</Button>
+      </div>
     </div></header>
     <main className="project-content">{page === 'specs' ? <Specs /> : <Industries />}<ProjectFooter /></main>
   </div>
