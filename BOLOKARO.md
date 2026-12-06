@@ -2,6 +2,8 @@
 
 BoloKaro serves the Field and Admin portals from a single Cloud Run service. This implementation lives in `bolokaro/` (Go) and `web/` (React, TypeScript, Ant Design and native browser controls). Demo login details are in [BOLOKARO_DEMO_ACCESS.txt](BOLOKARO_DEMO_ACCESS.txt).
 
+[Open the hosted hackathon prototype](https://bolokaro-273825441125.asia-south1.run.app).
+
 ## Run locally
 
 Requires Go 1.26 and Node.js 24.
