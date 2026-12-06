@@ -32,6 +32,7 @@ export class LiveCall {
   private retryTimer?: number
   private retryCount = 0
   private readyAt = 0
+  private deliveryPromptTimer?: number
 
   constructor(private events: VoiceEvents) {}
 
@@ -155,7 +156,21 @@ export class LiveCall {
           this.caption = (this.caption + (msg.text || '')).slice(-800)
           this.events.caption(this.caption, epoch)
           break
+        case 'delivery_prompt': {
+          const prompt = msg.text || ''
+          this.events.feedback(prompt)
+          window.clearTimeout(this.deliveryPromptTimer)
+          const audio = this.audio
+          const delay = audio ? Math.max(0, this.nextAudio - audio.currentTime) * 1000 : 0
+          this.deliveryPromptTimer = window.setTimeout(() => {
+            if (this.socket !== ws || !this.ready) return
+            this.record('assistant', prompt, undefined, true)
+            this.speakNotice(prompt, false)
+          }, delay)
+          break
+        }
         case 'interrupted':
+          window.clearTimeout(this.deliveryPromptTimer)
           this.flushTranscript()
           this.clearAudio()
           this.caption = ''
@@ -223,6 +238,7 @@ export class LiveCall {
     window.clearTimeout(this.timeout)
     window.clearTimeout(this.startupTimeout)
     window.clearTimeout(this.retryTimer)
+    window.clearTimeout(this.deliveryPromptTimer)
     this.retryCount = 0
     this.connected = false
     this.toneUntil = 0
