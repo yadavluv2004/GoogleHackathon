@@ -399,7 +399,7 @@ func (s *server) routes() http.Handler {
 			return
 		}
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		if r.URL.Path == "/field" || r.URL.Path == "/admin" || r.URL.Path == "/pair" {
+		if r.URL.Path == "/field" || r.URL.Path == "/admin" || r.URL.Path == "/pair" || r.URL.Path == "/specs" || r.URL.Path == "/industries" {
 			http.ServeFile(w, r, filepath.Join(dist, "index.html"))
 			return
 		}

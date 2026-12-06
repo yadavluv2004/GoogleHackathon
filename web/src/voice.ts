@@ -1,6 +1,6 @@
 type VoiceEvents = {
   status: (status: 'connecting' | 'ready' | 'idle' | 'switching') => void
-  caption: (value: string) => void
+  caption: (value: string, epoch?: number) => void
   latency: (value: number | null) => void
   error: (value: string) => void
 }
@@ -99,7 +99,7 @@ export class LiveCall {
           break
         case 'caption':
           this.caption = (this.caption + (msg.text || '')).slice(-800)
-          this.events.caption(this.caption)
+          this.events.caption(this.caption, epoch)
           break
         case 'interrupted':
           this.clearAudio()

@@ -1,18 +1,30 @@
-export const guide = [
-  ['Start your own demo', 'Sign in with the shared judge login. Each sign-in starts its own set of synthetic jobs.'],
-  ['Choose a location source', 'Use the simulated map for Connaught Place, or use your actual device GPS.'],
-  ['Pair a phone (optional)', 'Choose Pair phone and scan the QR code. Keep location control on desktop and start the call on your phone.'],
-  ['Move to the delivery pin', 'Select CP-01 and wait for Location verified.'],
-  ['Start a Gemini Live call', 'Allow microphone access and wait until the call shows Voice ready.'],
-  ['Ask about the current task', 'Say “Yahan mujhe kya karna hai?” Expect order DLV-450, ₹450 due and OTP verification.'],
-  ['Verify, interrupt and confirm', 'Say OTP 0162 and ₹430 cash. Correct it to ₹450, review the new preview and tap Confirm and save.'],
-  ['Switch to printer service', 'Select CP-02. The conversation reloads with the printer job and its tools.'],
-  ['Ask the identical question', 'Say “Yahan mujhe kya karna hai?” Expect printer PRN-07 and its service checklist.'],
-  ['Record the service result', 'Report that you confirmed PRN-07, replaced one black toner and the test print passed. Review and save.'],
-  ['Move to the merchant pin', 'Select CP-03 and observe the inventory and supplier details.'],
-  ['Compare the answer again', 'Say “Yahan mujhe kya karna hai?” Expect 8 kg of sugar on hand and the 10 kg reorder threshold.'],
-  ['Create a purchase order', 'Ask for 20 kg of sugar, then correct it to 30 kg for tomorrow. Review the date and save.'],
-  ['Try leaving the job zone', 'Select Outside zones. Verify that the active task clears and job actions are unavailable.'],
-  ['Inspect the admin evidence', 'Open Admin portal and review the action ledger. Look for a receipt for each completed workflow.'],
-  ['Inspect the measured response', 'In a Live call, check the first-audio estimate after an answer. Use actual handset tests for end-to-end latency.'],
-]
+import type { State } from './api'
+
+export const question = 'Yahan mujhe kya karna hai?'
+
+export const scenarios = {
+  'CP-01': { name: 'Delivery handoff', story: 'Collect ₹450 in cash and verify the handoff for order DLV-450.', example: 'Delivery OTP is zero one six two. I received four hundred and fifty rupees in cash.' },
+  'CP-02': { name: 'Printer service', story: 'Service printer PRN-07, record one toner replacement and verify the test print.', example: 'I confirmed printer PRN-07, replaced one black toner, and the test print passed.' },
+  'CP-03': { name: 'Merchant replenishment', story: 'The merchant has 8 kg of sugar. Prepare a 30 kg order for tomorrow.', example: 'Order thirty kilograms of sugar for tomorrow.' },
+  'CP-04': { name: 'Dispatch hub', story: 'You’re at the starting point. Choose a job near Connaught Place to load its context.', example: '' },
+}
+
+export type GuideTarget = 'CP-01' | 'CP-02' | 'CP-03' | 'question' | 'call' | 'prepare' | 'confirm' | 'admin' | 'ledger'
+type GuideInput = { state: State; answered: boolean; admin: boolean }
+type GuideStep = { title: string; body: string; target: GuideTarget; label: string }
+
+export function nextStep({ state, answered, admin }: GuideInput): GuideStep {
+  if (admin) return { title: 'Inspect the evidence', body: 'Check the job, recorded result, location source and timestamp for each confirmed update.', target: 'ledger', label: 'View receipts' }
+  const jobs = ['CP-01', 'CP-02', 'CP-03'] as const
+  const pending = jobs.find(id => !state.receipts.some(receipt => receipt.zone === id))
+  if (!pending) return { title: 'Review all three results', body: 'Each confirmed action has a saved receipt. Open the Admin portal to compare them.', target: 'admin', label: 'Open Admin portal' }
+  const zone = jobs.find(id => id === state.zone)
+  if (!zone || state.receipts.some(receipt => receipt.zone === zone)) {
+    const name = scenarios[pending].name
+    return { title: 'Move to ' + name.toLowerCase(), body: 'Select the highlighted stop. The map, briefing and available actions will update together.', target: pending, label: 'Go to ' + name }
+  }
+  if (state.preview) return { title: 'Review and confirm', body: 'Check the readback. Confirm when the displayed update matches what you intended to record.', target: 'confirm', label: 'Find confirmation' }
+  if (!answered) return { title: 'Ask what to do here', body: 'Use the question chip for a quick rehearsal, or start a Gemini call and ask “Yahan mujhe kya karna hai?”', target: 'question', label: 'Find the question' }
+  if (!state.eligible) return { title: 'Wait for Location verified', body: 'Keep your position inside the inner action area for about six seconds. The current task is available to read while location is checked.', target: 'prepare', label: 'Find the action' }
+  return { title: 'Prepare the update', body: 'Use the example below with Gemini or load it into the rehearsal form. Review the fields before preparing a preview.', target: 'prepare', label: 'Find the action' }
+}

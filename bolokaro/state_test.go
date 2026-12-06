@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -121,6 +123,22 @@ func TestEmptyWorkspaceListsEncodeAsArrays(t *testing.T) {
 	for _, expected := range []string{`"zones":[]`, `"receipts":[]`, `"audit":[]`, `"notes":[]`} {
 		if !strings.Contains(response.Body.String(), expected) {
 			t.Errorf("workspace JSON should contain %s", expected)
+		}
+	}
+}
+
+func TestPublicProjectPagesServeApp(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("WEB_DIST", dir)
+	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("<main>BoloKaro</main>"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	handler := (&server{}).routes()
+	for _, url := range []string{"/specs", "/industries"} {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, url, nil))
+		if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "BoloKaro") {
+			t.Errorf("%s did not serve the application: %d", url, response.Code)
 		}
 	}
 }
