@@ -96,7 +96,7 @@ func commit(w *workspace, id string, now time.Time) error {
 	if alreadySaved(*w, p.Zone) {
 		return errors.New("This job already has a receipt")
 	}
-	w.Receipts = append(w.Receipts, receipt{p.ID, p.Zone, p.Saved, now, w.Position.Source})
+	w.Receipts = append(w.Receipts, receipt{ID: p.ID, Zone: p.Zone, Summary: p.Saved, At: now, Source: w.Position.Source, Details: &p.Action})
 	w.event(p.Saved, now)
 	w.Preview = nil
 	return nil

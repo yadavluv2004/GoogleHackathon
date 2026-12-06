@@ -63,6 +63,7 @@ type receipt struct {
 	Summary string    `json:"summary"`
 	At      time.Time `json:"at"`
 	Source  string    `json:"source"`
+	Details *action   `json:"details,omitempty" firestore:",omitempty"`
 }
 
 type audit struct {
@@ -263,7 +264,7 @@ func readWorkspace(snap *firestore.DocumentSnapshot, err error) (workspace, erro
 	if err := snap.DataTo(&w); err != nil {
 		return workspace{}, err
 	}
-	return w, nil
+	return clone(w), nil
 }
 
 func (s firestoreStore) get(ctx context.Context, id string) (workspace, error) {

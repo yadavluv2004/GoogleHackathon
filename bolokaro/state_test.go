@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -110,5 +111,16 @@ func TestRoutesRegister(t *testing.T) {
 	handler.ServeHTTP(response, request)
 	if response.Code != http.StatusOK {
 		t.Fatalf("health status = %d", response.Code)
+	}
+}
+
+func TestEmptyWorkspaceListsEncodeAsArrays(t *testing.T) {
+	s := &server{}
+	response := httptest.NewRecorder()
+	s.state(response, clone(workspace{}), "desktop")
+	for _, expected := range []string{`"zones":[]`, `"receipts":[]`, `"audit":[]`, `"notes":[]`} {
+		if !strings.Contains(response.Body.String(), expected) {
+			t.Errorf("workspace JSON should contain %s", expected)
+		}
 	}
 }
