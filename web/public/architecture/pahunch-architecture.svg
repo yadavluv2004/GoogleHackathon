@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="632" viewBox="0 0 1080 632"><title>Pahunch Google Cloud architecture</title><desc>Desktop and phone connect to Cloud Run and Google Maps. Cloud Run streams PCM to Vertex AI Gemini Live, reads and writes Firestore, and loads a secret. Cloud Build publishes an image to Artifact Registry for deployment.</desc><defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#607795"/></marker></defs><rect width="1080" height="632" rx="16" fill="#f7faff"/><text x="38" y="43" font-family="Arial, sans-serif" font-size="29" font-weight="700" fill="#182c47" text-anchor="start">Pahunch on Google Cloud</text><text x="38" y="68" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#526987" text-anchor="start">Runtime in Mumbai (asia-south1) · Build and deployment path</text><path d="M38 473H1042" stroke="#c9d6e8" stroke-dasharray="5 5"/><text x="40" y="527" font-family="Arial, sans-serif" font-size="11" font-weight="700" fill="#526987" text-anchor="start">RELEASE</text><rect x="38" y="125" width="245" height="89" rx="13" fill="#fff" stroke="#cbd8e9"/><rect x="54" y="152" width="25" height="17" rx="2" fill="none" stroke="#1877f2" stroke-width="2.2"/><path d="M54 174h25" stroke="#1877f2" stroke-width="2"/><rect x="81" y="160" width="10" height="18" rx="2" fill="white" stroke="#1877f2" stroke-width="2"/><text x="103" y="162" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#182c47" text-anchor="start">Desktop + paired phone</text><text x="103" y="184" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#526987" text-anchor="start">React · AudioWorklet</text><rect x="38" y="275" width="245" height="89" rx="13" fill="#fff" stroke="#cbd8e9"/><svg x="52" y="299" width="40" height="40" id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <defs>
+        <style>.maps-cls-1{fill:#1a73e8;}.maps-cls-2{fill:#ea4335;}.maps-cls-3{fill:#4285f4;}.maps-cls-4{fill:#fbbc04;}.maps-cls-5{fill:#34a853;}</style>
+    </defs>
+    <g transform="scale(1.03, 1.03), translate(3.5, 0)">
+        <path class="maps-cls-1" d="M14.45.78A8.09,8.09,0,0,0,5.8,3.29L9.63,6.51Z" transform="translate(-3.91 -0.4)"/>
+        <path class="maps-cls-2" d="M5.8,3.29a8.07,8.07,0,0,0-1.89,5.2,9.06,9.06,0,0,0,.8,3.86L9.63,6.51Z" transform="translate(-3.91 -0.4)"/>
+        <path class="maps-cls-3" d="M12,5.4a3.09,3.09,0,0,1,3.1,3.09,3.06,3.06,0,0,1-.74,2l4.82-5.73a8.12,8.12,0,0,0-4.73-4L9.63,6.51A3.07,3.07,0,0,1,12,5.4Z" transform="translate(-3.91 -0.4)"/>
+        <path class="maps-cls-4" d="M12,11.59a3.1,3.1,0,0,1-3.1-3.1,3.07,3.07,0,0,1,.73-2L4.71,12.35A28.67,28.67,0,0,0,8.38,17.6l6-7.11A3.07,3.07,0,0,1,12,11.59Z" transform="translate(-3.91 -0.4)"/>
+        <path class="maps-cls-5" d="M14.25,19.54c2.7-4.22,5.84-6.14,5.84-11a8.1,8.1,0,0,0-.91-3.73L8.38,17.6c.46.6.92,1.24,1.37,1.94C11.4,22.08,10.94,23.6,12,23.6S12.6,22.08,14.25,19.54Z" transform="translate(-3.91 -0.4)"/>
+    </g>
+</svg><text x="103" y="312" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#182c47" text-anchor="start">Google Maps Platform</text><text x="103" y="334" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#526987" text-anchor="start">Maps JavaScript API</text><rect x="405" y="125" width="255" height="89" rx="13" fill="#eaf2ff" stroke="#8eb6f2"/><svg x="419" y="149" width="40" height="40" id="standard_product_icon" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 512 512">
+  <!-- Generator: Adobe Illustrator 29.1.0, SVG Export Plug-In . SVG Version: 2.1.0 Build 142)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: none;
+      }
+
+      .st1 {
+        fill: #4285f4;
+      }
+
+      .st2 {
+        fill: #34a853;
+      }
+
+      .st3 {
+        fill: #fbbc04;
+      }
+
+      .st4 {
+        fill: #ea4335;
+      }
+    </style>
+  </defs>
+  <g id="bounding_box">
+    <rect class="st0" width="512" height="512"/>
+  </g>
+  <g id="art">
+    <path class="st3" d="M144.4,272c-6.4,0-12.4-3.8-14.9-10.1L55.4,75.9c-3.3-8.2.7-17.5,8.9-20.8,8.2-3.3,17.5.7,20.8,8.9l74.2,186c3.3,8.2-.7,17.5-8.9,20.8-1.9.8-3.9,1.1-5.9,1.1h-.1Z"/>
+    <g id="b">
+      <path class="st4" d="M256,272c-6.4,0-12.4-3.8-14.9-10.1l-74.1-186c-2.6-6.6-.6-14.1,5-18.5s13.4-4.5,19.2-.4l260.1,186c7.2,5.1,8.9,15.1,3.7,22.3s-15.1,8.9-22.3,3.7L216.9,114.7l54,135.3c3.3,8.2-.7,17.5-8.9,20.8-1.9.8-4,1.1-5.9,1.1h-.1Z"/>
+    </g>
+    <path class="st2" d="M127.2,256l-72,180c-3.3,8.2.7,17.5,8.9,20.8,3.1,1.2,4,1.1,5.9,1.1,6.3,0,12.4-3.8,14.9-10.1l74.4-186c.8-2,1.1-4,1.1-5.9h-33.2Z"/>
+    <path class="st1" d="M414.5,256l-197.7,141.2,54.1-135.3c.8-2,1.1-4,1.1-5.9h-33.2l-72,180c-2.6,6.6-.6,14.1,5,18.5,2.9,2.3,6.4,3.4,9.9,3.4s6.5-1,9.3-3l260.4-186c4.4-3.1,6.7-8,6.7-13h-43.6Z"/>
+  </g>
+</svg><text x="470" y="162" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#182c47" text-anchor="start">Cloud Run</text><text x="470" y="184" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#526987" text-anchor="start">Go API · policy · audio gateway</text><rect x="796" y="92" width="246" height="89" rx="13" fill="#fff" stroke="#cbd8e9"/><svg x="810" y="116" width="40" height="40" id="standard_product_icon" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 512 512">
+  <!-- Generator: Adobe Illustrator 29.1.0, SVG Export Plug-In . SVG Version: 2.1.0 Build 142)  -->
+  <g id="bounding_box">
+    <rect width="512" height="512" fill="none"/>
+  </g>
+  <g id="art">
+    <path d="M128,244.99c-8.84,0-16-7.16-16-16v-95.97c0-8.84,7.16-16,16-16s16,7.16,16,16v95.97c0,8.84-7.16,16-16,16Z" fill="#ea4335"/>
+    <path d="M256,458c-2.98,0-5.97-.83-8.59-2.5l-186-122c-7.46-4.74-9.65-14.63-4.91-22.09,4.75-7.46,14.64-9.65,22.09-4.91l177.41,116.53,177.41-116.53c7.45-4.74,17.34-2.55,22.09,4.91,4.74,7.46,2.55,17.34-4.91,22.09l-186,122c-2.62,1.67-5.61,2.5-8.59,2.5Z" fill="#fbbc04"/>
+    <path d="M256,388.03c-8.84,0-16-7.16-16-16v-73.06c0-8.84,7.16-16,16-16s16,7.16,16,16v73.06c0,8.84-7.16,16-16,16Z" fill="#34a853"/>
+    <circle cx="128" cy="70" r="16" fill="#ea4335"/>
+    <circle cx="128" cy="292" r="16" fill="#ea4335"/>
+    <path d="M384.23,308.01c-8.82,0-15.98-7.14-16-15.97l-.23-94.01c-.02-8.84,7.13-16.02,15.97-16.03h.04c8.82,0,15.98,7.14,16,15.97l.23,94.01c.02,8.84-7.13,16.02-15.97,16.03h-.04Z" fill="#4285f4"/>
+    <circle cx="384" cy="70" r="16" fill="#4285f4"/>
+    <circle cx="384" cy="134" r="16" fill="#4285f4"/>
+    <path d="M320,220.36c-8.84,0-16-7.16-16-16v-103.02c0-8.84,7.16-16,16-16s16,7.16,16,16v103.02c0,8.84-7.16,16-16,16Z" fill="#fbbc04"/>
+    <circle cx="256" cy="171" r="16" fill="#34a853"/>
+    <circle cx="256" cy="235" r="16" fill="#34a853"/>
+    <circle cx="320" cy="265" r="16" fill="#fbbc04"/>
+    <circle cx="320" cy="329" r="16" fill="#fbbc04"/>
+    <path d="M192,217.36c-8.84,0-16-7.16-16-16v-100.02c0-8.84,7.16-16,16-16s16,7.16,16,16v100.02c0,8.84-7.16,16-16,16Z" fill="#fbbc04"/>
+    <circle cx="192" cy="265" r="16" fill="#fbbc04"/>
+    <circle cx="192" cy="329" r="16" fill="#fbbc04"/>
+  </g>
+</svg><text x="861" y="129" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#182c47" text-anchor="start">Vertex AI</text><text x="861" y="151" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#526987" text-anchor="start">Gemini 3.8 Live · native audio</text><rect x="796" y="220" width="246" height="89" rx="13" fill="#fff" stroke="#cbd8e9"/><svg x="810" y="244" width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><style>.firestore-cls-1{fill:#669df6;}.firestore-cls-2{fill:#aecbfa;}.firestore-cls-3{fill:#4285f4;}</style></defs><title>Icon_24px_Firestore_Color</title><g data-name="Product Icons"><g data-name="colored-32/firestore"><g ><path class="firestore-cls-1" d="M21,13,12,9v4l9,4Zm0-7L12,2V6l9,4Z"/><polygon id="Rectangle-7" class="firestore-cls-2" points="3 6 12 2 12 6 3 10 3 6"/><polygon id="Rectangle-7-2" data-name="Rectangle-7" class="firestore-cls-2" points="3 13 12 9 12 13 3 17 3 13"/><polygon id="Rectangle-7-3" data-name="Rectangle-7" class="firestore-cls-3" points="12 18 15.37 16.5 19.88 18.5 12 22 12 18"/></g></g></g></svg><text x="861" y="257" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#182c47" text-anchor="start">Cloud Firestore</text><text x="861" y="279" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#526987" text-anchor="start">Snapshot stream · receipts</text><rect x="796" y="348" width="246" height="89" rx="13" fill="#fff" stroke="#cbd8e9"/><svg x="810" y="372" width="40" height="40" viewBox="0 0 24 24" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g transform="translate(2.000000, 6.000000)" fill="#4285F4" fill-rule="nonzero">
+            <path d="M20,9.41469125e-14 L20,11.8867925 L16.0377358,11.8867925 C15.9335312,11.8867925 15.8490566,11.8023179 15.8490566,11.6981132 L15.8490566,10.5660377 C15.8490566,10.4618331 15.9335312,10.3773585 16.0377358,10.3773585 L18.4900566,10.377 L18.4900566,1.509 L16.0377358,1.50943396 C15.9335312,1.50943396 15.8490566,1.42495939 15.8490566,1.32075472 L15.8490566,0.188679245 C15.8490566,0.0844745755 15.9335312,9.41105434e-14 16.0377358,9.41469125e-14 L20,9.41469125e-14 Z M4.309101,9.41469125e-14 C4.41330567,9.3877869e-14 4.49778024,0.0844745755 4.49778024,0.188679245 L4.49778024,1.32075472 C4.49778024,1.42495939 4.41330567,1.50943396 4.309101,1.50943396 L1.509,1.509 L1.509,10.377 L4.29245283,10.3773585 C4.3966575,10.3773585 4.48113208,10.4618331 4.48113208,10.5660377 L4.48113208,11.6981132 C4.48113208,11.8023179 4.3966575,11.8867925 4.29245283,11.8867925 L2.14050999e-13,11.8867925 L2.14050999e-13,9.41469125e-14 L4.309101,9.41469125e-14 Z M15.4271098,3.86792453 L15.4271098,5.3240566 L15.4879305,5.34852941 L16.8381494,4.87130966 L17.1179245,5.69114872 L15.7555414,6.15613208 L15.719049,6.25402331 L16.6556874,7.51437292 L15.9501676,8.02830189 L15.0378575,6.76795228 L14.9527085,6.76795228 L14.0403984,8.02830189 L13.3348786,7.51437292 L14.2593529,6.25402331 L14.2350246,6.15613208 L12.8726415,5.69114872 L13.1524166,4.87130966 L14.4904714,5.34852941 L14.5634562,5.3240566 L14.5634562,3.86792453 L15.4271098,3.86792453 Z M5.19597773,3.86792453 L5.19597773,5.30963945 L5.2567984,5.33386996 L6.60701735,4.86137515 L6.88679245,5.673097 L5.52440936,6.13347656 L5.48791696,6.23039857 L6.42455533,7.47826947 L5.71903552,7.98711003 L4.80672541,6.73923913 L4.72157647,6.73923913 L3.80926637,7.98711003 L3.10374655,7.47826947 L4.02822079,6.23039857 L4.00389252,6.13347656 L2.64150943,5.673097 L2.92128453,4.86137515 L4.25933935,5.33386996 L4.33232416,5.30963945 L4.33232416,3.86792453 L5.19597773,3.86792453 Z M10.2903173,3.86792453 L10.2903173,5.30963945 L10.351138,5.33386996 L11.701357,4.86137515 L11.9811321,5.673097 L10.618749,6.13347656 L10.5822566,6.23039857 L11.518895,7.47826947 L10.8133751,7.98711003 L9.90106504,6.73923913 L9.81591609,6.73923913 L8.90360599,7.98711003 L8.19808618,7.47826947 L9.12256042,6.23039857 L9.09823215,6.13347656 L7.73584906,5.673097 L8.01562416,4.86137515 L9.35367897,5.33386996 L9.42666378,5.30963945 L9.42666378,3.86792453 L10.2903173,3.86792453 Z" ></path>
+        </g>
+    </g>
+</svg><text x="861" y="385" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#182c47" text-anchor="start">Secret Manager</text><text x="861" y="407" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#526987" text-anchor="start">Restricted Maps browser key</text><rect x="202" y="497" width="249" height="85" rx="13" fill="#fff" stroke="#cbd8e9"/><svg x="216" y="521" width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><style>.build-cls-1{fill:#4285f4;}.build-cls-2{fill:#669df6;}.build-cls-3{fill:#aecbfa;}</style></defs><title>Icon_24px_CloudBuild_Color</title><g data-name="Product Icons"><g ><g ><g ><polygon class="build-cls-1" points="12.15 16.24 15.67 14.21 15.67 10.15 14.49 9.46 10.97 15.56 12.15 16.24"/><polygon class="build-cls-2" points="8.63 10.15 8.63 14.21 9.81 14.89 13.34 8.8 12.15 8.11 8.63 10.15"/></g></g></g><polygon class="build-cls-3" points="11.46 17.45 7.24 15.01 7.24 10.15 3.49 7.98 3.49 17.18 11.46 21.78 11.46 17.45"/><polygon class="build-cls-3" points="7.93 8.95 12.15 6.51 16.37 8.95 20.13 6.78 12.15 2.17 4.17 6.78 7.93 8.95"/><polygon class="build-cls-3" points="17.06 15.01 12.84 17.45 12.84 21.78 20.82 17.18 20.82 7.98 17.06 10.15 17.06 15.01"/></g></svg><text x="267" y="534" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#182c47" text-anchor="start">Cloud Build</text><text x="267" y="556" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#526987" text-anchor="start">Builds the container image</text><rect x="532" y="497" width="248" height="85" rx="13" fill="#fff" stroke="#cbd8e9"/><svg x="546" y="521" width="40" height="40" version="1.1" baseProfile="tiny" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+	 viewBox="0 0 24 24" overflow="visible" xml:space="preserve">
+<g >
+	<rect y="0" fill="none" width="24" height="24"/>
+	<polygon fill-rule="evenodd" fill="#5C85DE" points="6,2.4 0.8,5.4 0.8,19.1 6,22.1 6,19.5 3,17.8 3,6.7 6,5 	"/>
+	<polygon fill-rule="evenodd" fill="#3367D6" points="0.8,8 0.8,16.5 3,17.8 3,6.7 	"/>
+	<polygon fill-rule="evenodd" fill="#3367D6" points="0.8,8 3,7.5 3,6.7 	"/>
+	<polygon fill-rule="evenodd" fill="#5C85DE" points="18,2.4 18,5 21,6.7 21,17.8 18,19.5 18,22.1 23.2,19.1 23.2,5.4 	"/>
+	<polygon fill-rule="evenodd" fill="#3367D6" points="21,17.8 23.2,16.5 23.2,8 21,6.7 	"/>
+	<polygon fill-rule="evenodd" fill="#3367D6" points="21,7.5 23.2,8 21,6.7 	"/>
+	<polygon fill-rule="evenodd" fill="#3367D6" points="21,17.1 21,17.8 23.2,16.5 	"/>
+	<g transform="translate(6.860000, 6.500000)">
+		<g transform="translate(4.540000, 0.000000)">
+			<polygon fill-rule="evenodd" fill="#5C85DE" points="0.6,-1 -2.4,0.6 0.6,2.2 3.6,0.6 			"/>
+			<polygon fill-rule="evenodd" fill="#3367D6" points="1,5.9 3.9,4.3 3.9,1.2 1,2.8 			"/>
+			<polygon fill-rule="evenodd" fill="#3367D6" points="0.3,2.8 -2.7,1.2 -2.7,4.3 0.3,5.9 			"/>
+		</g>
+		<g transform="translate(0.000000, 7.976190)">
+			<polygon fill-rule="evenodd" fill="#5C85DE" points="1.7,-3.1 -1.2,-1.5 1.7,0.1 4.5,-1.5 			"/>
+			<polygon fill-rule="evenodd" fill="#3367D6" points="1.9,3.8 4.8,2.2 4.8,-1 1.9,0.6 			"/>
+			<polygon fill-rule="evenodd" fill="#3367D6" points="1.4,0.6 -1.5,-1 -1.5,2.2 1.4,3.8 			"/>
+		</g>
+		<g transform="translate(9.360000, 7.976190)">
+			<polygon fill-rule="evenodd" fill="#5C85DE" points="-0.7,-3.1 -3.6,-1.5 -0.7,0.1 2.2,-1.5 			"/>
+			<polygon fill-rule="evenodd" fill="#3367D6" points="-0.4,3.8 2.5,2.2 2.5,-1 -0.4,0.6 			"/>
+			<polygon fill-rule="evenodd" fill="#3367D6" points="-1,0.6 -3.9,-1 -3.9,2.2 -1,3.8 			"/>
+		</g>
+	</g>
+</g>
+</svg>
+<text x="597" y="534" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#182c47" text-anchor="start">Artifact Registry</text><text x="597" y="556" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#526987" text-anchor="start">Stores the container image</text><polyline points="283,170 405,170" fill="none" stroke="#607795" stroke-width="2"/><polygon points="405,170 395.0,174.0 395.0,166.0" fill="#607795"/><polygon points="283,170 293.0,166.0 293.0,174.0" fill="#607795"/><rect x="285.45" y="143" width="117.1" height="19" rx="4" fill="#f7faff"/><text x="344" y="156" font-family="Arial, sans-serif" font-size="11" font-weight="400" fill="#475f7b" text-anchor="middle">HTTPS · SSE · WSS</text><polyline points="160,214 160,275" fill="none" stroke="#607795" stroke-width="2"/><polygon points="160,275 156.0,265.0 164.0,265.0" fill="#607795"/><rect x="92.0" y="234" width="136.0" height="19" rx="4" fill="#f7faff"/><text x="160" y="247" font-family="Arial, sans-serif" font-size="11" font-weight="400" fill="#475f7b" text-anchor="middle">Map tiles &amp; overlays</text><polyline points="660,149 796,149" fill="none" stroke="#607795" stroke-width="2"/><polygon points="796,149 786.0,153.0 786.0,145.0" fill="#607795"/><polygon points="660,149 670.0,145.0 670.0,153.0" fill="#607795"/><rect x="668.45" y="119" width="117.1" height="19" rx="4" fill="#f7faff"/><text x="727" y="132" font-family="Arial, sans-serif" font-size="11" font-weight="400" fill="#475f7b" text-anchor="middle">PCM &amp; typed tools</text><polyline points="660,184 697,184 697,264 796,264" fill="none" stroke="#607795" stroke-width="2"/><polygon points="796,264 786.0,268.0 786.0,260.0" fill="#607795"/><polygon points="660,184 670.0,180.0 670.0,188.0" fill="#607795"/><rect x="702.05" y="234" width="91.89999999999999" height="19" rx="4" fill="#f7faff"/><text x="748" y="247" font-family="Arial, sans-serif" font-size="11" font-weight="400" fill="#475f7b" text-anchor="middle">Read / commit</text><polyline points="796,390 533,390 533,214" fill="none" stroke="#607795" stroke-width="2"/><polygon points="533,214 537.0,224.0 529.0,224.0" fill="#607795"/><rect x="603.15" y="363" width="129.7" height="19" rx="4" fill="#f7faff"/><text x="668" y="376" font-family="Arial, sans-serif" font-size="11" font-weight="400" fill="#475f7b" text-anchor="middle">Maps key at startup</text><polyline points="451,540 532,540" fill="none" stroke="#607795" stroke-width="2"/><polygon points="532,540 522.0,544.0 522.0,536.0" fill="#607795"/><rect x="471.4" y="513" width="35.2" height="19" rx="4" fill="#f7faff"/><text x="489" y="526" font-family="Arial, sans-serif" font-size="11" font-weight="400" fill="#475f7b" text-anchor="middle">Push</text><polyline points="656,497 656,461 375,461 375,192 405,192" fill="none" stroke="#607795" stroke-width="2"/><polygon points="405,192 395.0,196.0 395.0,188.0" fill="#607795"/><rect x="464.2" y="433" width="85.6" height="19" rx="4" fill="#f7faff"/><text x="507" y="446" font-family="Arial, sans-serif" font-size="11" font-weight="400" fill="#475f7b" text-anchor="middle">Deploy image</text><text x="38" y="608" font-family="Arial, sans-serif" font-size="11" font-weight="400" fill="#526987" text-anchor="start">Source: official Google Cloud product icons</text></svg>

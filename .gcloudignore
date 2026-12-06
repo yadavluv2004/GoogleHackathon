@@ -1,0 +1,7 @@
+.gcloudignore
+.git
+.env
+.venv
+instance
+web/node_modules
+web/dist

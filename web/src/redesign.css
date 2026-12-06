@@ -1,0 +1,96 @@
+:root { --paper: #ffffff; --line: #dce2ea; --ink: #182230; }
+body { background: #f6f8fb; }
+.app-header { background: #ffffff; }
+.header-inner, .workspace { width: 100%; max-width: none; margin: 0; }
+.header-inner { min-height: 70px; padding-inline: clamp(14px, 2vw, 36px); }
+.header-inner nav a { color: #44536a; padding: 8px 13px; border-radius: 9px; font-size: 13px; text-decoration: none; }
+.header-inner nav a[aria-current="page"] { background: #e7f0ff; color: white; font-weight: 700; }
+.app-identity { display: grid; gap: 3px; }
+.app-identity small { font-size: 10px; color: #64748b; white-space: nowrap; }
+.header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.header-actions .fullscreen-button { color: #e1ecfa; }
+.header-actions .fullscreen-button:hover { color: #ffffff !important; background: #274943 !important; }
+.workspace { min-height: calc(100dvh - 70px); padding: clamp(13px, 1.7vw, 27px) clamp(14px, 2vw, 36px) 8px; }
+.narration {
+  display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,.75fr) auto; align-items: center;
+  gap: clamp(12px, 2.6vw, 45px); min-height: 111px; margin-bottom: 16px; padding: clamp(14px, 1.9vw, 29px);
+  border-radius: 18px; color: #f6faf2;
+  background: radial-gradient(ellipse at 83% 117%, #315b4d, transparent 42%), linear-gradient(120deg,#142f2b,#183f36 55%,#102d2b);
+}
+.narration h1 { font-size: clamp(25px, 3vw, 48px); line-height: 1.05; margin: 4px 0 6px; letter-spacing: -.055em; }
+.narration-copy p { color: #354d69; font-size: clamp(12px, 1vw, 15px); line-height: 1.4; }
+.narration .eyebrow { color: #345983; }
+.narration-next { border-inline-start: 1px solid #ffffff38; padding-inline-start: 15px; display: grid; gap: 4px; }
+.narration-next span { font-size: 10px; letter-spacing: .12em; color: #627087; font-weight: 800; }
+.narration-next strong { font-size: clamp(13px, 1.35vw, 19px); }
+.narration-controls { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+.narration-controls .ant-btn { background: #ffffff; border-color: transparent; color: #173557; }
+.narration-controls .ant-btn:disabled { background: #294a43; color: #bdd4cb; border-color: transparent; }
+.field-grid { grid-template-columns: minmax(0,1.23fr) minmax(0,1fr) minmax(260px,.73fr); gap: 14px; }
+.map-frame { height: clamp(330px,calc(100dvh - 385px),900px); }
+.admin-grid .map-frame { height: clamp(350px,calc(100dvh - 340px),900px); }
+.voice-stage { min-height: clamp(196px,25dvh,310px); }
+.panel { background: var(--paper); }
+.scenario { padding: 9px; }
+.scenario strong { font-size: 12px; }
+.scenario small { font-size: 10px; }
+.tour-highlight { outline: 2px solid #1877f2 !important; outline-offset: 3px; }
+.guide-panel { border-color: #dce2ea; background: #fff; padding: 16px; }
+.guide-panel > p { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 8px 0 12px; }
+.guide-checklist { list-style: none; padding: 0; margin: 13px 0 0; }
+.guide-checklist li { display: grid; grid-template-columns: 15px 1fr auto; align-items: center; gap: 6px;
+  padding: 7px 0; border-top: 1px solid var(--line); font-size: 12px; }
+.guide-checklist li.current { font-weight: 750; }
+.guide-checklist li.completed { color: #1264d1; }
+.guide-checklist small { font-size: 10px; color: var(--muted); }
+.empty-step { width: 10px; height: 10px; display: block; border: 1px solid #68847a; border-radius: 50%; }
+.current .empty-step { background: var(--accent); border-color: var(--accent); }
+.guide-example { border-top: 1px solid #dce2ea; margin-top: 8px; padding-top: 9px; font-size: 12px; }
+.guide-example p { margin: 3px 0 5px; line-height: 1.5; }
+.guide-example small { color: var(--muted); }
+.action-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+.project-footer { font-size: 12px; gap: 10px 18px; }
+.welcome-header { max-width: none; gap: 14px; }
+.welcome-header nav { display: flex; flex-wrap: wrap; gap: 13px; align-items: center; }
+.welcome-header nav a { color: #e8f5ed; text-decoration: none; font-size: 13px; }
+.welcome-grid { max-width: none; min-height: calc(100dvh - 150px); grid-template-columns: minmax(0,1fr) minmax(300px,400px);
+  padding: clamp(34px,6vw,95px) clamp(22px,6vw,112px); }
+.welcome-grid::before { inset: 0; width: auto; height: auto; background:
+  linear-gradient(90deg,#112d2af2 0%,#142e2ad0 27%,#132b2960 61%,#162d2cb3 100%),
+  url("./assets/connaught-field-hero.webp") 56% 38% / cover no-repeat, #244840; }
+.welcome-story p { color: #f0f8f2; }
+.welcome > .project-footer { margin-inline: clamp(22px,5vw,75px); border-color: #485b76; color: #d5deed; }
+.welcome > .project-footer a { color: #f1f6ff; }
+@media (max-width: 1100px) and (min-width: 761px) {
+  .field-grid { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); }
+  .context-column { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .context-column .desktop-guide { grid-row: span 2; }
+}
+@media (max-width: 900px) {
+  .narration { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .narration-copy { grid-column: 1 / -1; }
+}
+@media (min-width: 761px) { .desktop-guide { display: block; } }
+@media (max-width: 760px) {
+  .header-inner nav { width: 100%; justify-content: space-between; overflow-x: auto; }
+  .header-inner nav a, .header-inner nav button { flex: 0 0 auto; padding: 7px; font-size: 12px; }
+  .app-identity small { font-size: 8px; }
+  .header-actions { gap: 7px; font-size: 12px; flex-wrap: wrap; }
+  .header-actions .fullscreen-button { display: none; }
+  .header-actions .ant-btn { height: 32px; padding-inline: 7px; font-size: 12px; }
+  .narration { gap: 9px; border-radius: 14px; }
+  .narration-next { padding-inline-start: 8px; }
+  .narration-controls .ant-btn { height: 30px; font-size: 11px; padding-inline: 7px; }
+  .field-grid { display: block; }
+  .map-frame, .admin-grid .map-frame { height: clamp(280px,52dvh,470px); }
+  .welcome-header { display: grid; grid-template-columns: 1fr auto; }
+  .welcome-header-label { grid-column: 1 / -1; grid-row: 2; }
+  .welcome-grid { grid-template-columns: minmax(0,1fr); }
+  .welcome-grid::before { display: block; background-position: center, 62% top; }
+}
+@media (max-width: 370px) {
+  .header-actions .source-link { font-size: 11px; }
+  .narration-next { grid-column: 1 / -1; }
+  .narration-controls { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.map-loading { padding: 14px; color: var(--muted); }

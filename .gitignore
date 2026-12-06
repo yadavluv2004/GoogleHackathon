@@ -4,3 +4,5 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 instance/
+/web/node_modules/
+/web/dist/

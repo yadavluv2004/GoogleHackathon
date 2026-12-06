@@ -1,0 +1,7 @@
+Pahunch hackathon demo access
+
+Username: judge
+Password: BoloKaroDemo2026!
+
+This shared login opens a fresh synthetic demo workspace. For the paired phone,
+choose Pair phone in the main workspace and scan the one-time QR link.

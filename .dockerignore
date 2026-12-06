@@ -1,0 +1,9 @@
+**
+!go.mod
+!go.sum
+!bolokaro/
+!bolokaro/**
+!web/
+!web/**
+web/node_modules
+web/dist
