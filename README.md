@@ -1,3 +1,7 @@
+# GoogleHackathon
+
+**BoloKaro** is the Go and React implementation for the Connaught Place hackathon demo. [Run the prototype and follow the walkthrough](BOLOKARO.md).
+
 # Pahunch
 
 Pahunch is a location-aware voice agent for frontline stops in noisy streets. Workers can speak Hinglish or Tanglish, switch languages mid-sentence, and interrupt a read-back to correct a payment. When a worker enters a geofence, the agent loads the active order, invoice, or lab visit. Gemini Live interprets the request, calls the backend tools, and replies in native audio.

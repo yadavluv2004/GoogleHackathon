@@ -1,0 +1,25 @@
+{
+  "name": "bolokaro-web",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "type": "module",
+  "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@vis.gl/react-google-maps": "^1.10.2",
+    "antd": "^6.7.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/google.maps": "^3.67.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "private": true
+}

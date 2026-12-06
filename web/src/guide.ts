@@ -1,0 +1,18 @@
+export const guide = [
+  ['Start your own demo', 'Sign in with the shared judge login. Each sign-in starts its own set of synthetic jobs.'],
+  ['Choose a location source', 'Use the simulated map for Connaught Place, or use your actual device GPS.'],
+  ['Pair a phone (optional)', 'Choose Pair phone and scan the QR code. Keep location control on desktop and start the call on your phone.'],
+  ['Move to the delivery pin', 'Select CP-01 and wait for Location verified.'],
+  ['Start a Gemini Live call', 'Allow microphone access and wait until the call shows Voice ready.'],
+  ['Ask about the current task', 'Say “Yahan mujhe kya karna hai?” Expect order DLV-450, ₹450 due and OTP verification.'],
+  ['Verify, interrupt and confirm', 'Say OTP 0162 and ₹430 cash. Correct it to ₹450, review the new preview and tap Confirm and save.'],
+  ['Switch to printer service', 'Select CP-02. The conversation reloads with the printer job and its tools.'],
+  ['Ask the identical question', 'Say “Yahan mujhe kya karna hai?” Expect printer PRN-07 and its service checklist.'],
+  ['Record the service result', 'Report that you confirmed PRN-07, replaced one black toner and the test print passed. Review and save.'],
+  ['Move to the merchant pin', 'Select CP-03 and observe the inventory and supplier details.'],
+  ['Compare the answer again', 'Say “Yahan mujhe kya karna hai?” Expect 8 kg of sugar on hand and the 10 kg reorder threshold.'],
+  ['Create a purchase order', 'Ask for 20 kg of sugar, then correct it to 30 kg for tomorrow. Review the date and save.'],
+  ['Try leaving the job zone', 'Select Outside zones. Verify that the active task clears and job actions are unavailable.'],
+  ['Inspect the admin evidence', 'Open Admin portal and review the action ledger. Look for a receipt for each completed workflow.'],
+  ['Inspect the measured response', 'In a Live call, check the first-audio estimate after an answer. Use actual handset tests for end-to-end latency.'],
+]
