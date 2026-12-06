@@ -46,7 +46,7 @@ function Industries() {
         <Button key={group} type={filter === group ? 'primary' : 'default'} aria-pressed={filter === group} onClick={() => setFilter(group)}>{group}</Button>)}</div>
       <Input allowClear aria-label="Search industries" prefix={<SearchOutlined />} placeholder="Search industries" value={search} onChange={e => setSearch(e.target.value)} />
     </div>
-    <p className="results-count" role="status">{shown.length} applications</p>
+    <p className="results-count" role="status">{shown.length} {shown.length === 1 ? 'application' : 'applications'}</p>
     <div className="industry-grid">{shown.map(([name, category, scenario, benefit]) =>
       <article className="project-card" key={name}><Tag>{category}</Tag><h2>{name}</h2><p>{scenario}</p><p className="benefit"><strong>Potential benefit</strong> {benefit}</p></article>)}</div>
     {!shown.length && <p className="project-card">No matches. Try a different industry or keyword.</p>}
