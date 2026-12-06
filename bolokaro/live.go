@@ -72,8 +72,8 @@ type conversationLine struct {
 	Text string `json:"text"`
 }
 
-var unrelatedQuestion = regexp.MustCompile(`(?i)(binary search|quicksort|merge sort|javascript tutorial|write a poem|tell (?:me )?a joke|capital of|current president|recipe for|solve (?:this )?equation|bitcoin price)`)
-var fourDigits = regexp.MustCompile(`[0-9]{4}`)
+var unrelatedQuestion = regexp.MustCompile(`(?i)\b(binary search|quicksort|merge sort|javascript tutorial|write a poem|tell (?:me )?a joke|capital of|current president|recipe for|solve (?:this )?equation|bitcoin price)\b`)
+var fourDigits = regexp.MustCompile(`\b[0-9]{4}\b`)
 
 func redacted(text string) string {
 	return fourDigits.ReplaceAllString(text, "[code hidden]")
