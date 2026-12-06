@@ -29,6 +29,10 @@ export class LiveCall {
   private connected = false
   private toneUntil = 0
   private startupTimeout?: number
+  private retryTimer?: number
+  private retryCount = 0
+  private readyAt = 0
+  private deliveryPromptTimer?: number
 
   constructor(private events: VoiceEvents) {}
 
@@ -88,7 +92,10 @@ export class LiveCall {
 
   connect(voice: string, epoch: number) {
     if (!this.stream) return
-    this.socket?.close()
+    window.clearTimeout(this.retryTimer)
+    const previousSocket = this.socket
+    this.socket = null
+    previousSocket?.close()
     this.flushTranscript()
     if (this.epoch !== epoch) this.resetTranscript()
     this.epoch = epoch
@@ -107,13 +114,14 @@ export class LiveCall {
     if (history.length) url.searchParams.set('resume', '1')
     let ws: WebSocket
     try { ws = new WebSocket(url) }
-    catch { this.fail('The voice service is unavailable. Try starting the call again.'); return }
+    catch { this.reconnect(voice, epoch); return }
     this.socket = ws
     ws.binaryType = 'arraybuffer'
     if (history.length) ws.onopen = () => ws.send(JSON.stringify({ type: 'resume', epoch, history }))
     window.clearTimeout(this.timeout)
     this.timeout = window.setTimeout(() => {
-      this.fail('The voice service took too long to connect. Try again.')
+      if (!this.connected) this.fail('The voice service took too long to connect. Try again.')
+      else this.reconnect(voice, epoch)
     }, 18000)
     ws.onmessage = ({ data }) => {
       if (this.socket !== ws) return
@@ -128,6 +136,7 @@ export class LiveCall {
           const firstConnection = !this.connected
           this.connected = true
           this.ready = true
+          this.readyAt = performance.now()
           this.events.status('ready')
           if (firstConnection) this.playConnectTone()
           break
@@ -147,7 +156,21 @@ export class LiveCall {
           this.caption = (this.caption + (msg.text || '')).slice(-800)
           this.events.caption(this.caption, epoch)
           break
+        case 'delivery_prompt': {
+          const prompt = msg.text || ''
+          this.events.feedback(prompt)
+          window.clearTimeout(this.deliveryPromptTimer)
+          const audio = this.audio
+          const delay = audio ? Math.max(0, this.nextAudio - audio.currentTime) * 1000 : 0
+          this.deliveryPromptTimer = window.setTimeout(() => {
+            if (this.socket !== ws || !this.ready) return
+            this.record('assistant', prompt, undefined, true)
+            this.speakNotice(prompt, false)
+          }, delay)
+          break
+        }
         case 'interrupted':
+          window.clearTimeout(this.deliveryPromptTimer)
           this.flushTranscript()
           this.clearAudio()
           this.caption = ''
@@ -160,14 +183,35 @@ export class LiveCall {
         case 'switch':
           this.connect(voice, msg.epoch || epoch)
           break
+        case 'reconnect':
+          this.reconnect(voice, epoch)
+          break
         case 'error':
           this.fail(msg.text || 'The call ended. Start a new call to continue.')
       }
     }
     ws.onclose = () => {
       if (this.socket !== ws) return
-      this.fail('The voice connection closed. Start a call to reconnect.')
+      if (this.connected) this.reconnect(voice, epoch)
+      else this.fail('The voice connection closed. Start a call to reconnect.')
     }
+  }
+
+  private reconnect(voice: string, epoch: number) {
+    window.clearTimeout(this.timeout)
+    if (this.ready && performance.now() - this.readyAt >= 15000) this.retryCount = 0
+    if (this.retryCount >= 3) {
+      this.fail('The call could not reconnect. Start a call to continue this conversation.')
+      return
+    }
+    this.ready = false
+    this.flushTranscript()
+    const socket = this.socket
+    this.socket = null
+    socket?.close()
+    this.events.status('switching')
+    const delay = 400 * 2 ** this.retryCount++
+    this.retryTimer = window.setTimeout(() => this.connect(voice, epoch), delay)
   }
 
   ask(text: string) {
@@ -193,6 +237,9 @@ export class LiveCall {
     this.version++
     window.clearTimeout(this.timeout)
     window.clearTimeout(this.startupTimeout)
+    window.clearTimeout(this.retryTimer)
+    window.clearTimeout(this.deliveryPromptTimer)
+    this.retryCount = 0
     this.connected = false
     this.toneUntil = 0
     this.ready = false

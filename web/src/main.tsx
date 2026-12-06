@@ -419,7 +419,10 @@ function App() {
     name: 'Outside job zones', story: 'You are outside the assigned stops. Use the map or choose a scenario to find a job.', example: '', facts: [],
   }
   const answered = answeredEpoch === state.epoch
-  const guide = nextStep({ state, answered, admin })
+  const called = callStatus !== 'idle'
+  const voiceBlocked = Boolean(state.voiceOwner && state.voiceOwner !== state.device)
+  const deliveryCall = state.zone === 'CP-01' && (called || voiceBlocked)
+  const guide = nextStep({ state, answered, admin, deliveryCall })
   const highlight = (target: GuideTarget) => guideOpen && guide.target === target ? ' tour-highlight' : ''
   const protectedZone = Boolean(zone?.actionRadius)
   const canMove = state.locationOwner === state.device
@@ -445,11 +448,9 @@ function App() {
     if (callStatus === 'ready') engine.current?.ask(text)
     else setRehearsal(state?.briefing || '')
   }
-  const called = callStatus !== 'idle'
-  const voiceBlocked = Boolean(state.voiceOwner && state.voiceOwner !== state.device)
   const statusLabel = callStatus === 'ready'
     ? muted ? 'Call active · Mic muted' : 'Call active · Mic on'
-    : callStatus === 'switching' ? 'Connecting to voice agent'
+    : callStatus === 'switching' ? callStarted === undefined ? 'Connecting to voice agent' : 'Reconnecting · Keeping conversation'
       : callStatus === 'connecting' ? 'Waiting for microphone'
         : voiceBlocked ? 'Call active on paired device' : config?.live ? 'Ready to call' : 'Rehearsal mode'
   const changePortal = (value: 'field' | 'admin') => {
@@ -549,7 +550,7 @@ function App() {
         })}
       </ol>
       {!admin && scene.example && !receipt && <DemoInfo scenario={scene} />}
-      {!admin && callStatus === 'ready' && scene.example && !receipt && <div className="guide-send">
+      {!admin && callStatus === 'ready' && scene.example && !receipt && !state.preview && <div className="guide-send">
         <Button size="small" onClick={() => askScenario(answered || state.zone === 'CP-04' ? scene.example : question)}>
           {answered || state.zone === 'CP-04' ? 'Send demo line' : 'Ask what to do'}
         </Button>
@@ -562,7 +563,8 @@ function App() {
   const firstAudio = latency ?? state.firstAudioMs
   const storyLine = demoComplete ? 'All three job receipts are saved. Open Admin to review the evidence.'
     : receipt ? receipt.summary + ' ' + guide.title + '.'
-    : state.preview ? 'The agent prepared a preview. Review it in Job Action, then confirm to save the receipt.'
+    : state.preview ? deliveryCall ? 'Check the ₹450 readback, then say “Confirm” on the active call to save the delivery.'
+      : 'The update is ready. Review it in Job Action, then confirm to save the receipt.'
     : briefingComplete ? 'The route briefing is complete. Choose a job to continue.'
     : !scene.example ? 'Select a job from the preset locations to unlock its guide.'
     : answered || state.zone === 'CP-04' ? 'Say: “' + scene.example + '”'
@@ -571,10 +573,11 @@ function App() {
   const jobPanel = state.preview ? <section className="panel preview-panel">
     <div className="section-label">JOB ACTION · REVIEW</div><h2>Confirm this update</h2>
     <p>{state.preview.summary}</p><Review state={state} />
+    {deliveryCall && <p>{voiceBlocked ? 'Say “Confirm” on the paired device with the active call.' : muted ? 'Unmute your microphone, then say “Confirm”.' : 'Say “Confirm” to the voice agent to save this delivery.'}</p>}
     <p className="inline-feedback" role={actionError ? 'alert' : undefined}>{actionError}</p>
     <div className="action-buttons">
       <Button onClick={() => void perform('discard', { id: state.preview?.id })}>Discard</Button>
-      <Button data-tour="confirm" className={highlight('confirm')} type="primary" onClick={() => void perform('confirm', { id: state.preview?.id })}>Confirm and save</Button>
+      {!deliveryCall && <Button data-tour="confirm" className={highlight('confirm')} type="primary" onClick={() => void perform('confirm', { id: state.preview?.id })}>Confirm and save</Button>}
     </div>
   </section> : protectedZone && !receipt ? <section data-tour="prepare" tabIndex={-1} className={'panel form-panel' + highlight('prepare')}>
     <div className="section-label"><FileDoneOutlined /> JOB ACTION</div><h2>Prepare an update</h2>
@@ -703,7 +706,7 @@ function App() {
                 <div className="avatar-wrap"><Suspense fallback={null}><BotAvatar type={avatar} size={124} theme="auto" state={callStatus === 'ready' && !muted ? 'working' : 'default'} interactive={false} /></Suspense></div>
                 <span>{zone ? zone.kind : 'No active job'}</span>
                 {callStatus === 'ready' && <span className="active-call-meter" data-muted={muted} aria-hidden="true"><i /><i /><i /><i /><i /></span>}
-                <Button type="primary" size="large" icon={called ? <PhoneOutlined /> : <AudioOutlined />}
+                <Button data-tour="call" className={highlight('call')} type="primary" size="large" icon={called ? <PhoneOutlined /> : <AudioOutlined />}
                   disabled={(!config?.live || voiceBlocked) && !called} onClick={toggleCall}>{callStatus === 'ready' ? 'End call' : called ? 'Cancel connection' : 'Start call'}</Button>
                 {voiceBlocked && <small>Call active on the other device</small>}
               </div>

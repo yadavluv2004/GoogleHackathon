@@ -41,7 +41,7 @@ The phone exchanges a one-time QR capability for a workspace session. By default
 - An outer geofence selects the job and available tools.
 - An inner geofence requires a fresh, accurate position with a brief dwell. Read-only context remains useful during this check.
 - A Gemini tool call or typed form produces a staged preview after job-specific validation.
-- The person checks the preview and confirms it in the workspace. Go checks the current context and location again. Firestore writes the structured action and receipt in the same transaction. Retrying a completed confirmation returns the original outcome.
+- The worker reviews the preview. For live delivery, the worker says “Confirm” after the agent reads the update back. Go checks the current microphone turn, voice lease, preview, and location before Firestore saves the action and receipt in one transaction. Silent rehearsals and the other scenarios use the action card. Retrying a completed confirmation returns the original outcome.
 - Hub and outside-zone contexts offer read-only orientation. The map shows when coordinates are simulated.
 
 | Endpoint | Purpose |
@@ -71,6 +71,6 @@ The browser loads the map and public project views on demand. Workspace updates 
 
 ## Conversation and language
 
-Pahunch limits the system prompt to the current field workspace and redirects common unrelated requests. Gemini input and output transcription create a live transcript. The interface prefers Gemini’s language tag and estimates the language from text when the tag is missing. Voice selections open a new upstream session and supply bounded same-context dialogue excerpts. The old transcript remains visible while the new voice connects. The UI displays inline validation messages and reads form errors aloud using browser speech synthesis when available. Business validation remains in Go and confirmation remains explicit.
+Pahunch limits the system prompt to the current field workspace and redirects common unrelated requests. Gemini input and output transcription create a live transcript. The interface prefers Gemini’s language tag and estimates the language from text when the tag is missing. If the upstream session closes or the worker switches voices, the browser opens a replacement connection with recent dialogue from the same location. The transcript and call timer stay visible during recovery. The workspace remains authoritative for pending previews and receipts. Replayed dialogue cannot authorize a confirmation.
 
 Delivery includes synthetic recipient and order checks and a demo resend inbox. It exercises the workflow without sending real SMS. The three completed tasks produce durable receipts. The fourth case is a read-only dispatch briefing.
