@@ -37,10 +37,10 @@ export const scenarios: Record<string, Scenario> = {
 }
 
 export type GuideTarget = 'CP-01' | 'CP-02' | 'CP-03' | 'question' | 'call' | 'prepare' | 'confirm' | 'admin' | 'ledger'
-type GuideInput = { state: State; answered: boolean; admin: boolean }
+type GuideInput = { state: State; answered: boolean; admin: boolean; deliveryCall: boolean }
 type GuideStep = { title: string; body: string; target: GuideTarget; label: string }
 
-export function nextStep({ state, answered, admin }: GuideInput): GuideStep {
+export function nextStep({ state, answered, admin, deliveryCall }: GuideInput): GuideStep {
   if (admin) return { title: 'Inspect the evidence', body: 'Check the job, recorded result, location source and timestamp for each confirmed update.', target: 'ledger', label: 'View receipts' }
   if (state.zone === 'CP-04' && !answered && state.receipts.length < 3) {
     return { title: 'Request a dispatch briefing', body: 'Ask for the current assignment or say “Which route should I start?” This case provides orientation without saving a business action.', target: 'question', label: 'Find the question' }
@@ -53,6 +53,7 @@ export function nextStep({ state, answered, admin }: GuideInput): GuideStep {
     const name = scenarios[pending].name
     return { title: 'Move to ' + name.toLowerCase(), body: 'Select the highlighted stop. The map, briefing and available actions will update together.', target: pending, label: 'Go to ' + name }
   }
+  if (state.preview && deliveryCall) return { title: 'Say “Confirm”', body: 'Listen to the readback. If the cash amount is correct, say “Confirm” on the active call to save the delivery receipt.', target: 'call', label: 'Go to voice agent' }
   if (state.preview) return { title: 'Review and confirm', body: 'Check the readback. Confirm when the displayed update matches what you intended to record.', target: 'confirm', label: 'Find confirmation' }
   if (!answered) return { title: 'Ask what to do here', body: 'Use the question chip for a quick rehearsal, or start a Gemini call and ask “Yahan mujhe kya karna hai?”', target: 'question', label: 'Find the question' }
   if (!state.eligible) return { title: 'Wait for Location verified', body: 'Keep your position inside the inner action area for about six seconds. The current task is available to read while location is checked.', target: 'prepare', label: 'Find the action' }

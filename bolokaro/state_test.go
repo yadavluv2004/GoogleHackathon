@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"google.golang.org/genai"
 )
 
 func verifyAt(w *workspace, z zone, start time.Time) time.Time {
@@ -80,6 +82,40 @@ func TestContextSwitchInvalidatesPreview(t *testing.T) {
 	}
 	if commit(&w, "printer", now.Add(11*time.Second)) == nil {
 		t.Fatal("stale location was accepted")
+	}
+}
+
+func TestVoiceConfirmationAfterReplacingCall(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now()
+	w := fresh("owner", now.Add(time.Hour).UnixMilli())
+	verifyAt(&w, zones[0], now.Add(-6*time.Second))
+	if err := stage(&w, action{OTP: "0162", Amount: 45000}, "reviewed", w.Epoch, now); err != nil {
+		t.Fatal(err)
+	}
+	w.VoiceLease = "reconnected"
+	s := &server{store: &memoryStore{items: map[string]workspace{"delivery": w}}}
+	result := s.voiceTool(ctx, "delivery", "reconnected", w.Epoch, &genai.FunctionCall{Name: "get_current_context"}, false)
+	if result["preview_id"] != "reviewed" {
+		t.Fatalf("replacement call did not see the pending delivery: %v", result)
+	}
+	call := &genai.FunctionCall{Name: "confirm_delivery", Args: map[string]any{"preview_id": "reviewed"}}
+	for _, phrase := range []string{"", "Don't confirm", "Confirm?", "Confirm the address", "Yes"} {
+		if s.voiceTool(ctx, "delivery", "reconnected", w.Epoch, call, deliveryConfirmation(phrase))["saved"] == true {
+			t.Fatalf("accepted ambiguous or missing consent: %q", phrase)
+		}
+	}
+	if s.voiceTool(ctx, "delivery", "previous", w.Epoch, call, true)["saved"] == true {
+		t.Fatal("a replaced call could confirm")
+	}
+	for _, phrase := range []string{" Confirm. ", "कन्फर्म।"} {
+		if result := s.voiceTool(ctx, "delivery", "reconnected", w.Epoch, call, deliveryConfirmation(phrase)); result["saved"] != true {
+			t.Fatalf("confirmation or retry failed: %v", result)
+		}
+	}
+	saved, err := s.store.get(ctx, "delivery")
+	if err != nil || len(saved.Receipts) != 1 || saved.Preview != nil {
+		t.Fatalf("expected one saved receipt, got %+v (%v)", saved.Receipts, err)
 	}
 }
 

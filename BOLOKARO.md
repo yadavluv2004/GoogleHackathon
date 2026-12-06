@@ -20,12 +20,12 @@ Open [the local workspace](http://localhost:8080). Local mode uses an in-memory 
 
 1. Sign in and start at the dispatch hub. Optionally pair a phone by QR. Desktop controls simulated location by default. Use the phone for voice and confirmation after starting the call there.
 2. Select Delivery, Printer service and Merchant replenishment in turn. At each stop, ask “Yahan mujhe kya karna hai?” to get the current job briefing.
-3. At Delivery, use code `0162` and first say or enter ₹430. The amount fails validation. Correct it to ₹450, review the preview and tap **Confirm and save**.
+3. At Delivery, use code `0162` and first say or enter ₹430. The amount fails validation. Correct it to ₹450. On a live call, listen to the readback and say **Confirm** to save the receipt. In a silent rehearsal, select **Confirm and save**.
 4. At Printer service, report asset PRN-07, one black toner replacement and a passing test print.
 5. At Merchant replenishment, order 30 kg for tomorrow. Check the absolute date and confirm. The purchase order leaves the simulated on-hand stock at 8 kg.
 6. Choose **Outside zones** and open the Admin portal to see receipts, zone editing and workspace activity.
 
-Start a real call with **Start call** and allow microphone access. Gemini can prepare changes through tools. The action card is the confirmation step. **Prepare preview** and the question chip also support rehearsal. Rehearsal responses are labeled in the interface. The demo records synthetic cash declarations, work reports and purchase orders. Device GPS is optional and the simulated map location is labeled.
+Start a real call with **Start call** and allow microphone access. Gemini can prepare changes through tools. Live delivery confirmation is spoken. The action card handles printer service, replenishment, and silent rehearsal confirmations. When an idle or dropped voice connection reconnects, the call keeps recent dialogue from the same location and checks the current workspace for any pending preview or saved receipt. An expired preview must be prepared again.
 
 ## Google Cloud
 
